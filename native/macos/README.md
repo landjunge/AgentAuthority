@@ -5,6 +5,8 @@ AppKit split window, compact dashboard, graph, inspector, evidence tables,
 DE/EN localization, read-only product input and a separate macOS test host.
 The Python product engine and historical lab remain unchanged.
 
+Update the [UI schema](../../docs/UI-SCHEMA.md) in the same pull request as changes to layout, navigation, controls, selection, or focus behavior.
+
 ## Build and open
 
 Requires Xcode / Swift 5.9 or newer and Python 3.12 for build tooling.

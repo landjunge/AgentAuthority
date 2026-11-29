@@ -38,6 +38,8 @@ Die fünf vorgesehenen Installer sind noch nicht als geprüfte Installationsdate
 
 Die ausführliche deutsch- und englischsprachige Projektdokumentation steht in der [Haupt-README](README.md). Die Quellcode-Datei ist kein nativer Installer.
 
+[UI-Schema](docs/UI-SCHEMA.md)
+
 ## Lizenz
 
 Dieses öffentliche Repository verwendet die **Netzwerkpunkt Personal Use License 1.0**. Der Lizenztext steht in [LICENSE](LICENSE).
