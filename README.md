@@ -60,7 +60,7 @@
 
 **English:** AgentAuthority observes and analyses explicitly selected local JSON observations, with ThreadDesk as an optional adapter. It reports task activity, warnings and evidence references as text, JSON or an offline HTML report. The native macOS interface adds a dashboard and Authority Graph. It does not approve actions, release secrets or budgets, or stop work. Reported identities and success labels are not independent verification.
 
-Python 3.12+ is required for the local CLI. / Die lokale CLI benötigt Python 3.12 oder neuer. [Bedienung / Usage](docs/PRODUCT-PREVIEW.md) · [Eingabevertrag / Observation contract](docs/PRODUCT-OBSERVATION-CONTRACT.md) · [macOS](native/macos/README.md).
+Python 3.12+ is required for the local CLI. / Die lokale CLI benötigt Python 3.12 oder neuer. [Bedienung / Usage](docs/PRODUCT-PREVIEW.md) · [Eingabevertrag / Observation contract](docs/PRODUCT-OBSERVATION-CONTRACT.md) · [macOS](native/macos/README.md) · [UI-Schema / UI schema](docs/UI-SCHEMA.md).
 
 ## Current product role
 
