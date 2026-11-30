@@ -23,6 +23,10 @@ This contract describes the source on the default `master` branch. [Native macOS
 
 ## Family reference and evidence
 
+After a family icon is activated, Agent Authority gives the broker 30.5 seconds
+to return a verified window-switch receipt. An expired request remains
+unconfirmed without automatic replay.
+
 The [dated AppKit capture](native-macos-20261012/native-dark.png) establishes the visual reference. The later reference revision `0b27b01df5a6f0da19e5ad4424449a8134b26aac` supplies the family shell and control measurements used in ThreadDesk decisions `cd7aae5362cd` and `eb87628ca009`. Its `Controllers.swift`, `FamilyHeader.swift`, `ProductHeader.swift`, `Theme.swift` and `main.swift` match default-branch baseline `628ad1856c770ed9aace552fc9015e5b4280d0bd`. Record the actual tested Git revision and dimensions for future family comparisons. A saved capture establishes behavior only for the recorded scenario and environment.
 
 ## Verification

@@ -6,6 +6,9 @@ enum FamilySwitchError: Error { case invalidTarget, unavailable, failed, unknown
 
 final class FamilySwitchClient {
     static let productIDs = ["kirabridge", "threaddesk", "4allpass", "tollgate", "agent-authority"]
+    // Keep the broker's 30-second native transport window open and allow the
+    // CLI a short margin to return its verified receipt.
+    static let brokerTimeout: TimeInterval = 30.5
     static var executableURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/kirabridge")
     }
@@ -77,7 +80,7 @@ final class FamilySwitchClient {
                 if process.isRunning { kill(process.processIdentifier, SIGKILL) }
             }
         }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 20, execute: timeout)
+        DispatchQueue.global().asyncAfter(deadline: .now() + brokerTimeout, execute: timeout)
         process.waitUntilExit(); timeout.cancel()
         guard capture.finished.wait(timeout: .now() + 1) == .success else { throw FamilySwitchError.unknown }
         guard let data = capture.result else { throw FamilySwitchError.unknown }

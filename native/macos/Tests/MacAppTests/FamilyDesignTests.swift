@@ -16,6 +16,11 @@ final class FamilyDesignTests: XCTestCase {
     }
     private func data(_ object: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: object) }
 
+    func testBrokerTimeoutLeavesRoomForNativeReceipt() {
+        XCTAssertGreaterThan(FamilySwitchClient.brokerTimeout, 30)
+        XCTAssertLessThanOrEqual(FamilySwitchClient.brokerTimeout, 30.5)
+    }
+
     func testFixedNativeArgumentsRejectPathsCommandsAndUnknownProducts() throws {
         for target in FamilySwitchClient.productIDs {
             XCTAssertEqual(try FamilySwitchClient.arguments(target: target, sourcePID: 123),
