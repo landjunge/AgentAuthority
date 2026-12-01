@@ -36,11 +36,37 @@
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
 <!-- AUTO-DOWNLOADS:END -->
 
-Die fünf vorgesehenen Installer sind noch nicht als geprüfte Installationsdateien nachgewiesen. Die grauen Felder sind keine Download-Links.
+<p align="center"><strong>Nachvollziehen, was KI-Agenten melden.</strong></p>
 
-Die ausführliche deutsch- und englischsprachige Projektdokumentation steht in der [Haupt-README](README.md). Die Quellcode-Datei ist kein nativer Installer.
+## Nutzen
 
-[UI-Schema](docs/UI-SCHEMA.md)
+Agent Authority liest ausgewählte lokale Beobachtungen und macht gemeldete Aufgabenaktivität, Warnungen und Belegreferenzen prüfbar. Rechte, Aktionen, Zugangsdaten, Budgets und Stopps bleiben bei den zuständigen Werkzeugen und Menschen. Ein gemeldetes Ergebnis wird erst durch unabhängige Belege bestätigt.
+
+## Funktionen und Stand
+
+| Stand | Umfang |
+| --- | --- |
+| Im Quellcode verfügbar | Ausgewählte JSON-Beobachtungen lesen oder den ThreadDesk-Adapter ausdrücklich wählen. Text-, JSON- und offline lesbare HTML-Berichte erzeugen. |
+| Experimentell | Die lokale macOS-Entwicklungsapp zeigt Dashboard, Authority Graph und Belegdetails. Workflow-Berichte zeigen fehlende oder widersprüchliche Metadaten. Live Endpoint Security benötigt separat freigegebene Signierung und Berechtigungen. |
+| Geplant | Unabhängig geprüfte Integration und produktive Einführung. Das historische Forschungslabor belegt seine modellierten Experimente. |
+
+## Downloads
+
+Die Quellcode-Vorschau ist **0.3.0a2**. Oben steht das Quellcode-ZIP bereit. Auf GitHub gibt es derzeit keinen veröffentlichten Installer. Für das beschriebene Intel-macOS-Paket gelten die eigenen Build- und Prüfschritte der Entwicklungsdokumentation.
+
+## Installation
+
+Die lokale CLI benötigt Python 3.12+. Im Quellordner ausführen:
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/agent-authority inspect --source json-directory --input /pfad/beobachtungen --source-id lokaler-lauf
+```
+
+## Dokumentation
+
+[Lokale Vorschau](docs/PRODUCT-PREVIEW.md) · [Beobachtungsvertrag](docs/PRODUCT-OBSERVATION-CONTRACT.md) · [Workflow-Beobachtung](docs/WORKFLOW-OBSERVATIONS.md) · [macOS-Entwicklungsapp](native/macos/README.md) · [Forschungs- und Technikreferenz](docs/README-REFERENCE-20261130.md)
 
 ## Lizenz
 
