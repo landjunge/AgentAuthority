@@ -31,7 +31,7 @@ An explicit external Python 3.12+ interpreter may be selected in Settings.
 The existing AppKit window offers optional Showbox tabs in the navigation and
 inspector panes. Settings manages each side independently, including campaign
 selection and ZIP import. The shared player assets come from KiraBridge
-`f2e48824` and are bundled locally for the WebKit view. Campaigns update from
+`81bd9ec9` and are bundled locally for the WebKit view. Campaigns update from
 the public Agent Authority channels. The app caches the last verified campaign
 in its WebKit data store, using separate keys for the two sides.
 
