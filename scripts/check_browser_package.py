@@ -26,6 +26,9 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+BROWSER_STATIC = ("app.js", "index.html", "style.css", "strings.json")
+SHOWBOX_STATIC = ("authority-showbox.mjs", "showbox.css", "showbox.mjs")
+
 CHECKS = (
     "package_manifest",
     "package_hashes",
@@ -290,19 +293,20 @@ class Probe:
                 or name
                 in {
                     "agent_authority/browser_static/" + item
-                    for item in ("app.js", "index.html", "style.css", "strings.json")
+                    for item in BROWSER_STATIC + SHOWBOX_STATIC
                 }
                 or re.fullmatch(r"docs/BROWSER-[A-Z0-9-]+\.md", name)
                 for name in names
             )
             self.check("package_state_files_excluded", allowed)
+            prefix = "agent_authority/browser_static/"
+            showbox_members = {name for name in SHOWBOX_STATIC if prefix + name in names}
+            self.has_showbox_assets = bool(showbox_members)
+            required_static = BROWSER_STATIC + (SHOWBOX_STATIC if self.has_showbox_assets else ())
             self.check(
                 "package_static_files",
-                all(
-                    "agent_authority/browser_static/" + name in names
-                    and bool(package.read("agent_authority/browser_static/" + name))
-                    for name in ("app.js", "index.html", "style.css", "strings.json")
-                ),
+                all(prefix + name in names and bool(package.read(prefix + name))
+                    for name in required_static),
             )
             return [package.read(name) for name in names]
 
@@ -482,6 +486,9 @@ class Probe:
         self.check("synthetic_examples", generated.returncode == 0)
         process = self.start(cwd, state)
         self.check("service_start", process.poll() is None)
+        static_routes = ["/", "/app.js", "/style.css", "/strings.json"]
+        if self.has_showbox_assets:
+            static_routes.extend(f"/static/{asset}" for asset in SHOWBOX_STATIC)
         self.check(
             "static_http",
             all(
@@ -490,7 +497,7 @@ class Probe:
                 and "default-src 'none'" in headers.get("Content-Security-Policy", "")
                 for status, body, headers in (
                     self.request("GET", path)
-                    for path in ("/", "/app.js", "/style.css", "/strings.json")
+                    for path in static_routes
                 )
             ),
         )
