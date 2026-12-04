@@ -394,7 +394,9 @@ class Probe:
         status, body, headers = self.request(
             "POST", "/api/login", {}, headers={"Authorization": "Basic " + authorization}
         )
-        if status != 200 or body.get("user") != {"id": username, "synthetic": True}:
+        expected = {"id": username, "synthetic": True}
+        user = body.get("user") if status == 200 and isinstance(body, dict) else None
+        if user not in (expected, {**expected, "agentIdentityVerified": False}):
             raise CheckFailure()
         cookie = headers["Set-Cookie"].split(";", 1)[0]
         csrf = body["csrfToken"]
