@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 BUNDLE_ID = "de.agentauthority.observer"
-BUNDLE_BUILD = "2"
+BUNDLE_BUILD = "3"
 SOURCE_ARCHIVE_PATHS = (
     "agent_authority",
     "LICENSE",
