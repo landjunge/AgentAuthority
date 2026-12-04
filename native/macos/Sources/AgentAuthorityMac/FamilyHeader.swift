@@ -1,8 +1,9 @@
 import AppKit
 import AuthorityCore
 
-/// Reuses the existing native five-icon renderer; the split controllers stay alive below it.
+/// Native product header above the existing split controllers.
 final class FamilyHeaderView: LayoutView {
+    static let height: CGFloat = 100
     let products = ProductHeaderView()
     let wordmark = NSTextField(labelWithString: "")
     let language = NSSegmentedControl(labels: ["DE", "EN"], trackingMode: .selectOne, target: nil, action: nil)
@@ -25,10 +26,11 @@ final class FamilyHeaderView: LayoutView {
         localize()
         arrange = { [weak self] rect in
             guard let self else { return }
-            self.wordmark.frame = NSRect(x: 16, y: 8, width: 240, height: 30)
-            self.products.frame = NSRect(x: (rect.width-236)/2, y: 0, width: 236, height: 44)
-            self.language.frame = NSRect(x: rect.width-112, y: 0, width: 96, height: 44)
-            self.detail.frame = NSRect(x: 16, y: 45, width: rect.width-32, height: 16)
+            self.wordmark.frame = NSRect(x: 16, y: 24, width: 240, height: 30)
+            let width = ProductHeaderView.width
+            self.products.frame = NSRect(x: (rect.width - width) / 2, y: 16, width: width, height: 44)
+            self.language.frame = NSRect(x: rect.width-112, y: 16, width: 96, height: 44)
+            self.detail.frame = NSRect(x: 16, y: 67, width: rect.width-32, height: 16)
         }
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -54,8 +56,9 @@ final class FamilyContentController: NSViewController {
         root.arrange = { [weak self] rect in
             guard let self else { return }
             self.split.adaptToFamilyWidth(rect.width)
-            self.header.frame = NSRect(x: 0, y: 0, width: rect.width, height: 64)
-            self.split.view.frame = NSRect(x: 0, y: 64, width: rect.width, height: max(0, rect.height-64))
+            let headerHeight = FamilyHeaderView.height
+            self.header.frame = NSRect(x: 0, y: 0, width: rect.width, height: headerHeight)
+            self.split.view.frame = NSRect(x: 0, y: headerHeight, width: rect.width, height: max(0, rect.height - headerHeight))
         }
     }
 }

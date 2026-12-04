@@ -324,14 +324,15 @@ final class InspectorController:NSViewController {
 }
 
 final class MainSplitController:NSSplitViewController {
+    static let familySidebarWidth: CGFloat = 240
     let state:AppState;let sidebar:SidebarController;let main:MainPanelController;let inspector:InspectorController
     var navigate:((String)->Void)?
     private var narrowFamilyWidth=false, inspectorCollapsedForWidth=false
     init(_ state:AppState){self.state=state;sidebar=SidebarController(state);main=MainPanelController(state);inspector=InspectorController(state);super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
-    override func viewDidLoad(){super.viewDidLoad();let s=NSSplitViewItem(sidebarWithViewController:sidebar);s.minimumThickness=176;s.maximumThickness=220;s.preferredThicknessFraction=0.11;s.canCollapse=true
+    override func viewDidLoad(){super.viewDidLoad();let s=NSSplitViewItem(sidebarWithViewController:sidebar);s.minimumThickness=Self.familySidebarWidth;s.maximumThickness=Self.familySidebarWidth;s.canCollapse=true
         let m=NSSplitViewItem(viewController:main);m.minimumThickness=670
-        let i=NSSplitViewItem(viewController:inspector);i.minimumThickness=292;i.maximumThickness=370;i.canCollapse=true;i.preferredThicknessFraction=0.18
+        let i=NSSplitViewItem(viewController:inspector);i.minimumThickness=Self.familySidebarWidth;i.maximumThickness=Self.familySidebarWidth;i.canCollapse=true
         addSplitViewItem(s);addSplitViewItem(m);addSplitViewItem(i);sidebar.navigate={ [weak self] key in self?.navigate?(key) }
         main.didNavigate={ [weak self] in self?.inspector.reload() }
         main.select={ [weak self] id in self?.select(id) };inspector.select={ [weak self] id in self?.select(id) }
@@ -340,13 +341,13 @@ final class MainSplitController:NSSplitViewController {
     func refresh(){sidebar.reload();main.updateContent();inspector.reload()}
     func localize(){sidebar.reload();main.build();inspector.reload()}
     func adaptToFamilyWidth(_ width:CGFloat) {
-        let narrow = width < 1150
+        let centerWidth: CGFloat = 670
+        let dividerBudget=2*splitView.dividerThickness
+        let narrow = width < centerWidth + 2 * Self.familySidebarWidth + dividerBudget
         if splitViewItems.count == 3 {
-            let inspectorMinimum=splitViewItems[2].minimumThickness
-            let dividerBudget=2*splitView.dividerThickness
             splitViewItems[1].minimumThickness = narrow
-                ? min(670,max(600,width-inspectorMinimum-dividerBudget))
-                : 670
+                ? min(centerWidth,max(0,width-Self.familySidebarWidth-dividerBudget))
+                : centerWidth
         }
         guard splitViewItems.count == 3, narrow != narrowFamilyWidth else { return }
         narrowFamilyWidth = narrow

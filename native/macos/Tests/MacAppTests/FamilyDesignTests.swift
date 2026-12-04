@@ -106,13 +106,13 @@ final class FamilyDesignTests: XCTestCase {
         let header = FamilyHeaderView()
         for lang in ["de", "en"] {
             Localization.shared.choose(lang, persist: false); header.localize()
-            for width: CGFloat in [900, 1120, 1150, 1360, 1680] {
-                header.frame = NSRect(x: 0, y: 0, width: width, height: 64)
+            for width: CGFloat in [820, 1120, 1150, 1360, 1680] {
+                header.frame = NSRect(x: 0, y: 0, width: width, height: 100)
                 header.needsLayout = true; header.layoutSubtreeIfNeeded()
                 XCTAssertEqual(header.products.frame.midX, width/2, accuracy: 0.1)
                 XCTAssertLessThan(header.wordmark.frame.maxX, header.products.frame.minX)
                 XCTAssertGreaterThan(header.language.frame.minX, header.products.frame.maxX)
-                XCTAssertEqual(header.products.arrangedSubviews.count, 5)
+                XCTAssertEqual(header.products.arrangedSubviews.count, 6)
                 for button in header.products.arrangedSubviews {
                     XCTAssertEqual(button.frame.width, 44, accuracy: 0.1)
                     XCTAssertEqual(button.frame.height, 44, accuracy: 0.1)
@@ -145,7 +145,7 @@ final class FamilyDesignTests: XCTestCase {
 
     func testMinimumOuterHeightKeepsCriticalActivityTableAccessible() throws {
         _ = NSApplication.shared
-        let outerFrame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        let outerFrame = NSRect(x: 0, y: 0, width: 820, height: 640)
         let contentFrame = NSWindow.contentRect(
             forFrameRect: outerFrame,
             styleMask: [.titled, .closable, .resizable]
@@ -167,8 +167,8 @@ final class FamilyDesignTests: XCTestCase {
         let criticalBanner = try XCTUnwrap(views.compactMap { $0 as? NSButton }
             .first { $0.title == L("warning.criticalMessage") })
 
-        XCTAssertEqual(outerFrame.height, 600, accuracy: 0.1)
-        XCTAssertLessThan(main.view.bounds.height, outerFrame.height - 64)
+        XCTAssertEqual(outerFrame.height, 640, accuracy: 0.1)
+        XCTAssertLessThan(main.view.bounds.height, outerFrame.height - 100)
         XCTAssertFalse(criticalBanner.isHidden)
         XCTAssertGreaterThan(table.numberOfRows, 0)
         XCTAssertGreaterThan(main.canvas.frame.height, 0)
@@ -181,7 +181,7 @@ final class FamilyDesignTests: XCTestCase {
 
     func testMinimumSupportedWindowKeepsInspectorAndSidebarSettingsAccessible() throws {
         _ = NSApplication.shared
-        let outerFrame = NSRect(x: 0, y: 0, width: 900, height: 600)
+        let outerFrame = NSRect(x: 0, y: 0, width: 820, height: 640)
         let contentFrame = NSWindow.contentRect(
             forFrameRect: outerFrame,
             styleMask: [.titled, .closable, .resizable]
@@ -192,7 +192,7 @@ final class FamilyDesignTests: XCTestCase {
         content.view.layoutSubtreeIfNeeded()
         split.view.layoutSubtreeIfNeeded()
 
-        XCTAssertEqual(content.header.frame.height, 64, accuracy: 0.1)
+        XCTAssertEqual(content.header.frame.height, 100, accuracy: 0.1)
         XCTAssertEqual(content.header.frame.width, contentFrame.width, accuracy: 0.1)
         XCTAssertFalse(split.splitViewItems[0].isCollapsed)
         XCTAssertTrue(split.splitViewItems[2].isCollapsed)
@@ -218,8 +218,8 @@ final class FamilyDesignTests: XCTestCase {
         XCTAssertFalse(split.splitViewItems[2].isCollapsed)
         let mainFrame = split.main.view.convert(split.main.view.bounds, to: split.splitView)
         let inspectorFrame = split.inspector.view.convert(split.inspector.view.bounds, to: split.splitView)
-        XCTAssertGreaterThanOrEqual(mainFrame.width, 600)
-        XCTAssertGreaterThanOrEqual(inspectorFrame.width, 292)
+        XCTAssertGreaterThanOrEqual(mainFrame.width, 575)
+        XCTAssertEqual(inspectorFrame.width, 240, accuracy: 0.1)
         XCTAssertGreaterThanOrEqual(mainFrame.minX, 0)
         XCTAssertLessThanOrEqual(mainFrame.maxX, split.splitView.bounds.maxX)
         XCTAssertLessThanOrEqual(inspectorFrame.maxX, split.splitView.bounds.maxX)
@@ -271,7 +271,7 @@ final class FamilyDesignTests: XCTestCase {
         XCTAssertEqual(app.window.frame, frame)
         let cards = app.split.main.view.subviews.compactMap { $0 as? MetricView }
         XCTAssertEqual(cards.count, 4); XCTAssertTrue(cards.allSatisfy { $0.frame.height == 66 })
-        for size in [NSSize(width: 1120, height: 664), NSSize(width: 900, height: 600)] {
+        for size in [NSSize(width: 1120, height: 664), NSSize(width: 820, height: 640)] {
             app.window.setFrame(NSRect(origin: NSPoint(x: 20, y: 40), size: size), display: true)
             app.window.contentView?.layoutSubtreeIfNeeded()
             XCTAssertEqual(app.window.frame.size, size, "family broker must be able to set the outer rectangle")
