@@ -29,19 +29,23 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         if let lang=argument("--lang"){Localization.shared.choose(lang,persist:false)}
         if let count=argument("--demo-agents").flatMap(Int.init){state.document=DemoData.make(agents:count)}
         if let path=argument("--report"),let data=try? readBoundedReport(URL(fileURLWithPath:path)),let doc=try? ReportProjection.decode(data){state.document=doc;state.selected=doc.nodes.first?.id ?? "";state.graphMode=0}
+        let fixtureSizing = ["--size", "--snapshot", "--smoke-json", "--bench-json", "--ui-regression-json", "--probe-json"].contains {
+            argument($0) != nil
+        }
         split=MainSplitController(state);window=AppWindow(contentRect:NSRect(x:0,y:0,width:1680,height:960),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
         window.title=windowTitle();window.subtitle=L("app.tagline");window.identifier=NSUserInterfaceItemIdentifier("family.agent-authority.main");familyContent=FamilyContentController(split:split);window.contentViewController=familyContent;window.minSize=NSSize(width:900,height:600);window.isReleasedWhenClosed=false
         let visible=NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:1800,height:1100)
-        let preferred=NSSize(width:min(2300,max(1140,visible.width-70)),height:min(1260,max(700,visible.height-90)))
-        window.setContentSize(preferred);window.center();window.tabbingMode = .disallowed
+        if fixtureSizing {
+            let preferred=NSSize(width:min(2300,max(1140,visible.width-70)),height:min(1260,max(700,visible.height-90)))
+            window.setContentSize(preferred)
+            window.center()
+        }
+        window.tabbingMode = .disallowed
         if let size=argument("--size"){let parts=size.split(separator:"x").compactMap{Double($0)};if parts.count==2,parts[0]>=900,parts[0]<=2560,parts[1]>=600,parts[1]<=1440{window.setContentSize(NSSize(width:parts[0],height:parts[1]))}}
         let toolbar=NSToolbar(identifier:"AgentAuthorityToolbar");toolbar.delegate=self;toolbar.displayMode = .iconOnly
         toolbar.centeredItemIdentifier = .init("toolbar.magnet")
         window.toolbar=toolbar;window.toolbarStyle = .unifiedCompact
         if let size=argument("--size"){let parts=size.split(separator:"x").compactMap{Double($0)};if parts.count==2,parts[0]>=900,parts[0]<=2560,parts[1]>=600,parts[1]<=1440{window.setContentSize(NSSize(width:parts[0],height:parts[1]))}}
-        let fixtureSizing = ["--size", "--snapshot", "--smoke-json", "--bench-json", "--ui-regression-json", "--probe-json"].contains {
-            argument($0) != nil
-        }
         if !fixtureSizing {
             let workArea = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? window.frame
             let magnet = FamilyWindowMagnet(window: window, initialFrame: workArea,
@@ -60,7 +64,13 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         if let path=argument("--normal-state-json"){observeNormalStartup(URL(fileURLWithPath:path))}
         buildMenu();observer=NotificationCenter.default.addObserver(forName:Localization.changed,object:nil,queue:.main){[weak self]_ in self?.localize()}
         window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)
-        DispatchQueue.main.async{self.window.contentView?.layoutSubtreeIfNeeded();self.split.main.view.needsLayout=true;self.split.main.view.layoutSubtreeIfNeeded();self.split.main.fitPressed()}
+        DispatchQueue.main.async {
+            self.window.contentView?.layoutSubtreeIfNeeded()
+            self.split.main.view.needsLayout = true
+            self.split.main.view.layoutSubtreeIfNeeded()
+            self.split.main.fitPressed()
+            self.windowMagnet?.refresh(force: true)
+        }
         if argument("--probe-json") != nil{host.runProbe()}
         if let directory=argument("--source"){state.inputURL=URL(fileURLWithPath:directory);state.sourceID=argument("--source-id") ?? "local-run";refreshSource()}
         if argument("--snapshot") != nil || argument("--smoke-json") != nil || argument("--bench-json") != nil || argument("--ui-regression-json") != nil {DispatchQueue.main.asyncAfter(deadline:.now()+1.2){self.diagnostics()}}
