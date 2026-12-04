@@ -22,7 +22,7 @@ final class EngineBridge {
         let process=Process(),stdout=Pipe(),stderr=Pipe()
         process.executableURL=python
         // Fixed bootstrap; all user-controlled paths are separate argv entries, never shell source.
-        process.arguments=["-I","-X","utf8","-c","import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module('agent_authority',run_name='__main__')",engineDirectory.path,
+        process.arguments=["-I","-B","-X","utf8","-c","import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_module('agent_authority',run_name='__main__')",engineDirectory.path,
             "inspect","--source","json-directory","--input",directory.path,"--source-id",sourceID,"--format","json","--limit","100"]
         process.environment=["PATH":"/usr/bin:/bin","HOME":NSHomeDirectory(),"LANG":"en_US.UTF-8"]
         process.standardOutput=stdout;process.standardError=stderr
