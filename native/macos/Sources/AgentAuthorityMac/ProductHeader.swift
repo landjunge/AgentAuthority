@@ -3,8 +3,9 @@ import AuthorityCore
 
 /// UI metadata only. No collector, process or transport state is inferred.
 final class ProductHeaderView: NSStackView {
-    private let names = ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority"]
-    private let ids = FamilySwitchClient.productIDs
+    private let names = ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority", "KirOS"]
+    private let ids = FamilySwitchClient.productIDs + ["kiros"]
+    static let width: CGFloat = 6 * 44 + 5 * 4
     var onOpen: ((String) -> Void)?
     var onDetail: ((String) -> Void)?
 
@@ -20,6 +21,7 @@ final class ProductHeaderView: NSStackView {
         wantsLayer = true; layer?.backgroundColor = NSColor.clear.cgColor
         edgeInsets = NSEdgeInsets(top:0,left:0,bottom:0,right:0)
         let assets = ProductHeaderAssetManifest.load()?.files ?? []
+        let kirosAssetName = "KirOS"
         for index in ids.indices {
             let button = ProductIconButton(title:"",target:self,action:#selector(openProduct(_:)))
             button.identifier = NSUserInterfaceItemIdentifier(ids[index]); button.onFocus = { [weak self] text in self?.onDetail?(text) }; button.tag = index; button.isBordered = false; button.focusRingType = .exterior
@@ -28,6 +30,9 @@ final class ProductHeaderView: NSStackView {
                let url = productHeaderResourceURL(asset.file, extension: nil) {
                 button.crop = NSRect(x:asset.viewport[0], y:asset.viewport[1], width:asset.viewport[2], height:asset.viewport[3])
                 button.original = NSImage(contentsOf:url); button.original?.size = NSSize(width:256,height:256)
+            } else if ids[index] == "kiros", let url = productHeaderResourceURL(kirosAssetName, extension: "png") {
+                button.crop = NSRect(x: 0, y: 0, width: 256, height: 256)
+                button.original = NSImage(contentsOf: url)
             }
             button.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([button.widthAnchor.constraint(equalToConstant:44),button.heightAnchor.constraint(equalToConstant:44)])
@@ -48,8 +53,9 @@ final class ProductHeaderView: NSStackView {
     deinit { expiry?.invalidate(); if let observer { NotificationCenter.default.removeObserver(observer) };if let statusObserver { NotificationCenter.default.removeObserver(statusObserver) } }
     func localize() {
         for index in buttons.indices {
-            let version = index == 4 ? Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String : nil
-            let state = index == 4 ? connectionState : "unknown"
+            let own = ids[index] == "agent-authority"
+            let version = own ? Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String : nil
+            let state = own ? connectionState : "unknown"
             buttons[index].stateText = state
             let status = L(state == "confirmed" ? "family.collectorConfirmed" : state == "error" ? "family.collectorError" : "family.unknown")
             let text = names[index] + " · " + status + " · " + (version.map {L("family.version", ["version":$0])} ?? L("family.versionUnknown"))

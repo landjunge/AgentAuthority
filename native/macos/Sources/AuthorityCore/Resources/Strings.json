@@ -155,6 +155,22 @@
     "de": "Inspector",
     "en": "Inspector"
   },
+  "toolbar.magnet": {
+    "de": "Magnetmodus",
+    "en": "Magnet mode"
+  },
+  "toolbar.magnet.enable": {
+    "de": "Magnetmodus einschalten",
+    "en": "Turn magnet mode on"
+  },
+  "toolbar.magnet.disable": {
+    "de": "Magnetmodus ausschalten",
+    "en": "Turn magnet mode off"
+  },
+  "family.kirosMissing": {
+    "de": "Öffne KirOS über die KiraBridge-Mac-App.",
+    "en": "Open KirOS from the KiraBridge Mac app."
+  },
   "menu.file": {
     "de": "Ablage",
     "en": "File"

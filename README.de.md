@@ -50,6 +50,8 @@ Agent Authority liest ausgewählte lokale Beobachtungen und macht gemeldete Aufg
 | Experimentell | Die lokale macOS-Entwicklungsapp zeigt Dashboard, Authority Graph und Belegdetails. Workflow-Berichte zeigen fehlende oder widersprüchliche Metadaten. Live Endpoint Security benötigt separat freigegebene Signierung und Berechtigungen. |
 | Geplant | Unabhängig geprüfte Integration und produktive Einführung. Das historische Forschungslabor belegt seine modellierten Experimente. |
 
+Im macOS-Entwicklungsstand hält der mittige Magnet in der Titelleiste kompatible Familienfenster deckungsgleich. Die Produkt-Icons holen die jeweilige App nach vorn. [Oberfläche](docs/UI-SCHEMA.md)
+
 ## Downloads
 
 Die Quellcode-Vorschau ist **0.3.0a2**. Oben steht das Quellcode-ZIP bereit. Auf GitHub gibt es derzeit keinen veröffentlichten Installer. Für das beschriebene Intel-macOS-Paket gelten die eigenen Build- und Prüfschritte der Entwicklungsdokumentation.

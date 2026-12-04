@@ -52,6 +52,8 @@ Agent Authority reads selected local observations and reports task activity, war
 | Experimental | The local macOS development app displays a dashboard, Authority Graph and evidence inspector. Workflow reports surface missing or conflicting metadata. Live Endpoint Security needs separately approved signing and permissions. |
 | Planned | Independently verified integration and production rollout. The historical research lab provides evidence only for its modeled experiments. |
 
+In the macOS development build, the centered title-bar magnet keeps compatible Family windows aligned. Click a product icon to bring its app forward. [Desktop UI](docs/UI-SCHEMA.md)
+
 ## Downloads
 
 The source preview is **0.3.0a2**. The source ZIP is available above. GitHub currently has no published installer. The Intel macOS bundle described in the development documentation requires its own build and verification.
