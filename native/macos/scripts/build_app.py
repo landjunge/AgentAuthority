@@ -17,6 +17,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 BUNDLE_ID = "de.agentauthority.observer"
+BUNDLE_BUILD = "2"
 SOURCE_ARCHIVE_PATHS = (
     "agent_authority",
     "LICENSE",
@@ -352,7 +353,7 @@ def extract_build(args, source_revision, source_repository, build_repository):
         "CFBundleExecutable": "AgentAuthorityMac",
         "CFBundleIconFile": "AgentAuthority.icns",
         "CFBundlePackageType": "APPL",
-        "CFBundleVersion": "1",
+        "CFBundleVersion": BUNDLE_BUILD,
         "CFBundleShortVersionString": "0.1.0",
         "LSMinimumSystemVersion": "12.0",
         "NSHighResolutionCapable": True,
@@ -421,7 +422,7 @@ def extract_build(args, source_revision, source_repository, build_repository):
         "CFBundleName": "Agent Authority Collector",
         "CFBundleExecutable": "AACollector",
         "CFBundlePackageType": "SYSX",
-        "CFBundleVersion": "1",
+        "CFBundleVersion": BUNDLE_BUILD,
         "CFBundleShortVersionString": "0.1.0",
         "LSMinimumSystemVersion": "12.0",
         "AAExpectedTeam": args.team if provisioned else "",
@@ -478,6 +479,7 @@ def extract_build(args, source_revision, source_repository, build_repository):
         "signing": "Developer ID + provisioned ES" if provisioned else "ad-hoc development only",
         "engine_sha": source_revision,
         "runtime_included": not args.skip_runtime,
+        "bundle_build": BUNDLE_BUILD,
         "native_minimum_os": "12.0",
         "runtime_compatibility": "Audit embedded dylib minimum OS before distributing to macOS 12.",
         "collector_activated": False,
