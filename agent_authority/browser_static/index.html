@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Agent Authority</title>
   <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" href="static/showbox.css">
   <script src="static/app.js" defer></script>
 </head>
 <body>
@@ -40,6 +41,12 @@
       <button id="logout" data-i18n="web.logout">Abmelden</button>
     </header>
     <aside id="sidebar" class="sidebar" aria-label="Navigation">
+      <div class="authority-showbox-tabs" role="tablist" data-showbox-tabs="links" data-i18n-label="showbox.links" hidden>
+        <button id="showbox-links-normal" type="button" role="tab" aria-selected="true" aria-controls="navigation-pane" data-i18n="showbox.navigation">Navigation</button>
+        <button id="showbox-links-tab" type="button" role="tab" aria-selected="false" aria-controls="showbox-links-pane" tabindex="-1" data-i18n="showbox.links">Showbox links</button>
+      </div>
+      <div id="showbox-links-pane" role="tabpanel" aria-labelledby="showbox-links-tab" hidden></div>
+      <div id="navigation-pane">
       <p class="sidebar-caption" data-i18n="app.tagline">Beobachtung & Nachweis</p>
       <nav id="navigation">
         <button data-page="overview"><span aria-hidden="true">▦</span><span data-i18n="nav.overview">Übersicht</span></button>
@@ -54,6 +61,7 @@
       <div class="sidebar-bottom">
         <button data-page="host"><span aria-hidden="true">◫</span><span data-i18n="web.service">Dienst & Adapter</span></button>
         <button data-page="settings"><span aria-hidden="true">⚙</span><span data-i18n="nav.settings">Einstellungen</span></button>
+      </div>
       </div>
     </aside>
     <main id="main" tabindex="-1">
@@ -89,9 +97,42 @@
         <section class="activity-section" aria-labelledby="activity-heading"><div class="activity-heading"><h2 id="activity-heading" data-i18n="activity.title">Letzte Aktivitäten</h2><span id="table-count" class="small muted"></span></div><div class="table-scroll" role="region" tabindex="0" data-i18n-label="web.activityTable" aria-label="Aktivitäten und Belegverweise, horizontal scrollbar"><table><thead><tr><th data-i18n="activity.kind">Art</th><th data-i18n="activity.name">Name</th><th data-i18n="activity.status">Nachweis</th><th data-i18n="field.instance">Instanz</th><th data-i18n="activity.evidence">Belegverweise</th></tr></thead><tbody id="activity-rows"></tbody></table></div><p id="table-empty" class="empty-state" hidden></p><div class="pagination"><button id="rows-previous" data-i18n="web.previous">Vorherige</button><span id="rows-page" class="small muted"></span><button id="rows-next" data-i18n="web.next">Weitere</button></div></section>
       </section>
       <section id="service-page" class="utility-page" hidden><h2 data-i18n="web.serviceStatus">Belegte Dienstgrenzen</h2><p data-i18n="web.serviceExplanation">Agent Authority beobachtet und analysiert. Der Dienst vergibt keine Rechte und führt keine Agentenaufträge aus.</p><div id="service-details"></div><h2 data-i18n="web.platformTitle">Plattformgebundene App-Funktionen</h2><p data-i18n="web.platformExplanation">macOS-Berechtigungen, Endpoint Security, Apple Events, Prozessproben und Writer-Kontrollen gehören zum nativen Testhost. Sie werden im Browser nicht ausgeführt. Ein Debian-Adapter benötigt seinen eigenen belegten Vertrag.</p><h2 data-i18n="web.scopes">Freigegebene Quellen / Aufträge</h2><ul id="scope-list"></ul></section>
-      <section id="settings-page" class="utility-page" hidden><h2 data-i18n="settings.title">Sprache & Darstellung</h2><div class="setting"><label for="language" data-i18n="settings.language">Sprache</label><select id="language"><option value="system" data-i18n="settings.system">Systemsprache</option><option value="de">Deutsch</option><option value="en">English</option></select></div><div class="setting"><label for="theme" data-i18n="settings.appearance">Darstellung</label><select id="theme"><option value="system" data-i18n="settings.systemTheme">Systemdarstellung</option><option value="dark" data-i18n="settings.dark">Dunkel</option><option value="light" data-i18n="settings.light">Hell</option></select></div><p class="muted" data-i18n="web.preferenceNote">Eigene Agent-Authority-Browserpräferenzen. Berichte und Kennwörter werden nicht im Browserspeicher gespeichert.</p><h2 data-i18n="menu.shortcuts">Tastatur & Nachweisgrenzen</h2><p data-i18n="web.graphHelp"></p><p data-i18n="web.navigationHelp">Tab navigiert zwischen Bedienelementen. Die Zurück-Schaltfläche stellt Ansicht, Auswahl, Suche, Filter und Viewport wieder her. Alt + Pfeil links nutzt die Ansichtshistorie. Strg/⌘ + F fokussiert die Graphsuche.</p><p data-i18n="app.observer"></p></section>
+      <section id="settings-page" class="utility-page" hidden><h2 data-i18n="settings.title">Sprache & Darstellung</h2><div class="setting"><label for="language" data-i18n="settings.language">Sprache</label><select id="language"><option value="system" data-i18n="settings.system">Systemsprache</option><option value="de">Deutsch</option><option value="en">English</option></select></div><div class="setting"><label for="theme" data-i18n="settings.appearance">Darstellung</label><select id="theme"><option value="system" data-i18n="settings.systemTheme">Systemdarstellung</option><option value="dark" data-i18n="settings.dark">Dunkel</option><option value="light" data-i18n="settings.light">Hell</option></select></div><p class="muted" data-i18n="web.preferenceNote">Eigene Agent-Authority-Browserpräferenzen. Berichte und Kennwörter werden nicht im Browserspeicher gespeichert.</p><section id="showbox-settings" hidden>
+        <h2 data-i18n="showbox.title">Showbox</h2>
+        <div class="authority-showbox-settings" data-showbox-settings="links">
+          <label class="checkbox"><input type="checkbox" data-showbox-toggle="links"><span data-i18n="showbox.links">Showbox links</span></label>
+          <div data-showbox-options="links" hidden>
+            <label for="showbox-links-campaign" data-i18n="showbox.campaign">Kampagne</label>
+            <select id="showbox-links-campaign"><option value="" data-i18n="showbox.automatic">Automatisch</option></select>
+            <label for="showbox-links-import" data-i18n="showbox.import">Kampagnen-ZIP importieren</label>
+            <input id="showbox-links-import" type="file" accept=".zip,application/zip">
+            <p data-showbox-error="links" role="alert" data-i18n="showbox.error" hidden></p>
+          </div>
+        </div>
+        <div class="authority-showbox-settings" data-showbox-settings="rechts">
+          <label class="checkbox"><input type="checkbox" data-showbox-toggle="rechts"><span data-i18n="showbox.rechts">Showbox rechts</span></label>
+          <div data-showbox-options="rechts" hidden>
+            <label for="showbox-rechts-campaign" data-i18n="showbox.campaign">Kampagne</label>
+            <select id="showbox-rechts-campaign"><option value="" data-i18n="showbox.automatic">Automatisch</option></select>
+            <label for="showbox-rechts-import" data-i18n="showbox.import">Kampagnen-ZIP importieren</label>
+            <input id="showbox-rechts-import" type="file" accept=".zip,application/zip">
+            <p data-showbox-error="rechts" role="alert" data-i18n="showbox.error" hidden></p>
+          </div>
+        </div>
+      </section><h2 data-i18n="menu.shortcuts">Tastatur & Nachweisgrenzen</h2><p data-i18n="web.graphHelp"></p><p data-i18n="web.navigationHelp">Tab navigiert zwischen Bedienelementen. Die Zurück-Schaltfläche stellt Ansicht, Auswahl, Suche, Filter und Viewport wieder her. Alt + Pfeil links nutzt die Ansichtshistorie. Strg/⌘ + F fokussiert die Graphsuche.</p><p data-i18n="app.observer"></p></section>
     </main>
-    <aside id="inspector" class="inspector" aria-labelledby="inspector-heading"><div class="inspector-top"><h2 id="inspector-heading" data-i18n="inspector.title">INSPECTOR</h2><button id="inspector-close" class="icon-button" data-i18n-title="button.close" aria-label="Schließen">×</button></div><div id="inspector-content"></div></aside>
+    <aside id="inspector" class="inspector" aria-labelledby="inspector-heading">
+      <div class="inspector-top">
+        <h2 id="inspector-heading" data-i18n="inspector.title">INSPECTOR</h2>
+      <div class="authority-showbox-tabs" role="tablist" data-showbox-tabs="rechts" data-i18n-label="showbox.rechts" hidden>
+        <button id="showbox-rechts-normal" type="button" role="tab" aria-selected="true" aria-controls="inspector-content" data-i18n="inspector.title">Inspector</button>
+        <button id="showbox-rechts-tab" type="button" role="tab" aria-selected="false" aria-controls="showbox-rechts-pane" tabindex="-1" data-i18n="showbox.rechts">Showbox rechts</button>
+      </div>
+        <button id="inspector-close" class="icon-button" data-i18n-title="button.close" aria-label="Schließen">×</button>
+      </div>
+      <div id="showbox-rechts-pane" role="tabpanel" aria-labelledby="showbox-rechts-tab" hidden></div>
+      <div id="inspector-content"></div>
+    </aside>
   </div>
 
   <dialog id="import-dialog" aria-labelledby="import-title"><form id="import-form"><h2 id="import-title" data-i18n="web.import">Bericht aufnehmen</h2><p class="muted" data-i18n="web.importBoundary">Nur JSON aufnehmen. Quellen-/Auftragszugriff wird serverseitig geprüft. Die Aufnahme löst keine Agentenaktion aus.</p><label for="import-scope" data-i18n="web.scopePair">Quelle / Auftrag</label><select id="import-scope" required></select><label for="import-kind" data-i18n="web.contract">Vertrag</label><select id="import-kind"><option value="report" data-i18n="web.neutralReport">Neutraler Beobachtungsbericht v1</option><option value="observations" data-i18n="web.observations">Neutrale Einträge (Engine-Aufnahme)</option><option value="private-verification" data-i18n="web.privateReport">Privatdienst-Verifikationsbericht</option></select><label for="import-file" data-i18n="web.jsonFile">JSON-Datei (max. 8 MiB)</label><input id="import-file" type="file" accept=".json,application/json" required><p id="import-message" class="message error" role="alert" hidden></p><div class="dialog-actions"><button type="button" id="import-cancel" data-i18n="button.cancel">Abbrechen</button><button type="submit" class="primary" data-i18n="web.importSubmit">Nur lesend aufnehmen</button></div></form></dialog>

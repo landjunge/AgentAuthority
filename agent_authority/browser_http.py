@@ -32,7 +32,10 @@ def response_headers(
         ("Cross-Origin-Resource-Policy", "same-origin"),
         (
             "Content-Security-Policy",
-            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+            "default-src 'none'; script-src 'self'; style-src 'self'; "
+            "connect-src 'self' https://v2202608211799501333.goodsrv.de/showbox/v1/; "
+            "img-src 'self' data: blob:; media-src blob:; base-uri 'none'; "
+            "frame-ancestors 'none'; form-action 'self'",
         ),
         ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
     ]
@@ -105,6 +108,9 @@ STATIC_FILES = {
     "/static/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/static/style.css": ("style.css", "text/css; charset=utf-8"),
     "/static/strings.json": ("strings.json", "application/json; charset=utf-8"),
+    "/static/authority-showbox.mjs": ("authority-showbox.mjs", "text/javascript; charset=utf-8"),
+    "/static/showbox.mjs": ("showbox.mjs", "text/javascript; charset=utf-8"),
+    "/static/showbox.css": ("showbox.css", "text/css; charset=utf-8"),
 }
 
 

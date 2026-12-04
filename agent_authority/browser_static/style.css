@@ -10,3 +10,70 @@
 @media(max-width:1250px){.application{grid-template-columns:180px minmax(380px,1fr) 280px}.application.inspector-hidden{grid-template-columns:180px minmax(380px,1fr)}.observer-label{display:none}main{padding:22px 17px}.metrics{gap:8px}.metric{padding:10px}.metric .value{font-size:25px}.heading-actions button{font-size:11px}.page-heading{gap:8px}h1{font-size:24px}.graph-controls .search-form{flex-basis:100%}.inspector{padding:20px 14px}.graph-subcontrols .checkbox{margin-left:0}.sidebar button{font-size:11px;padding-left:8px}}
 @media(max-width:1000px){.application,.application.inspector-hidden{grid-template-columns:174px minmax(0,1fr)}.inspector{grid-column:2;grid-row:3;position:static;height:auto;max-height:700px;border-left:none;border-top:1px solid var(--border);padding:24px}.inspector-top{position:sticky;top:0;background:var(--surface);z-index:2}.application.inspector-hidden .inspector{display:none}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.metric .detail{font-size:9px}.graph-area{height:390px}.account-label{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.inspector pre{max-height:350px}}
 @media(max-width:700px){.application,.application.inspector-hidden{display:block;min-height:100dvh}.topbar{padding:0 12px;gap:10px;height:54px}.brand{font-size:14px}.brand-symbol{font-size:15px;margin-right:4px}.topbar .account-label{display:none}.topbar #logout{margin-left:auto;font-size:11px;min-height:30px;padding:4px 8px}.mobile-nav{display:block;border:none;width:29px}.sidebar{display:none;position:fixed;z-index:30;top:54px;left:0;bottom:0;width:235px;height:calc(100dvh - 54px);box-shadow:var(--shadow)}.application.sidebar-open .sidebar{display:flex}.sidebar button{font-size:13px;min-height:40px}.sidebar-bottom{margin-top:25px}.sidebar-caption{padding-bottom:15px}main{padding:22px 14px}.page-heading{align-items:flex-start;gap:10px;margin-bottom:20px}.heading-actions{gap:6px;justify-content:flex-end;max-width:135px}.heading-actions button{font-size:10px;min-height:29px;padding:5px 8px}.page-heading h1{font-size:25px}.page-heading .eyebrow{font-size:8px;max-width:180px}.report-controls{gap:7px;margin-bottom:18px}.report-controls select{flex-basis:100%}.report-controls button{flex:1;min-width:130px;font-size:10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{min-height:100px;padding:11px}.metric .value{font-size:27px;margin:4px 0}.metric .detail{font-size:10px}.metric h2{font-size:11px}.source-boundary{font-size:10px;margin-bottom:22px}.graph-controls{gap:6px}.segments{flex:1}.segments button{flex:1;min-width:48px;padding:5px 7px}.graph-controls select{max-width:48%;font-size:10px}.search-form{flex-basis:100%;margin-top:3px}.graph-controls .search-form button{font-size:11px}.graph-subcontrols{gap:6px}.graph-subcontrols button{font-size:10px;min-height:30px;padding:5px 8px}.graph-subcontrols .checkbox{width:100%}.graph-area{height:350px;min-height:290px;max-height:65dvh}.graph-footer{padding:7px 8px;gap:4px}.graph-footer #graph-count{max-width:120px;font-size:9px}.graph-footer button{padding:4px 7px;font-size:10px}.graph-footer output{font-size:10px;width:36px}.minimap{width:96px;height:52px;bottom:53px;right:8px}.graph-help{font-size:10px}.graph-empty{inset:36px 18px 85px;font-size:12px}.activity-section{margin-top:18px}td{font-size:10px;padding:8px}th{padding:8px}.table-scroll{max-height:360px}.table-scroll table{min-width:680px}.inspector{border-top:1px solid var(--border);padding:22px 18px;max-height:none}.inspector-top{position:static}.inspector .chain-list{max-height:380px;overflow:auto}.inspector-name{font-size:23px}.utility-page{padding:18px}.utility-page dl{grid-template-columns:1fr}.utility-page dd{margin-bottom:7px}.setting{grid-template-columns:1fr;gap:8px}.login-card{padding:26px}.login-screen{padding:18px}dialog{padding:22px}.critical-banner{font-size:10px}.pagination{justify-content:space-between}}
+
+/* Optional Showbox tabs live inside the existing working panes. */
+#navigation-pane:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.authority-showbox-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.application .authority-showbox-tabs > button {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1.15;
+  padding: 4px;
+  text-align: center;
+}
+.authority-showbox-tabs [aria-selected="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.inspector-top .authority-showbox-tabs {
+  flex: 1;
+  margin-bottom: 0;
+}
+.inspector-top:has([data-showbox-tabs]:not([hidden])) h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.application .showbox {
+  --showbox-color: var(--text);
+  --showbox-background: var(--bg);
+}
+.application .showbox-button {
+  display: grid;
+  min-width: 26px;
+  min-height: 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+}
+.application .showbox-button .showbox-icon {
+  min-width: 5px;
+  color: inherit;
+}
+.application .showbox-button:is(:focus-visible, :hover:not(:disabled)) {
+  border-color: currentColor;
+}
+.authority-showbox-settings + .authority-showbox-settings {
+  margin-top: 12px;
+}
+.authority-showbox-settings [data-showbox-options]:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0 24px;
+}

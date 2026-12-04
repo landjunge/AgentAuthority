@@ -183,3 +183,14 @@ verändert. Alte Sitzungen werden auch nach einer Wiederherstellung nie übernom
 Die heute kleinsten verwendbaren Konten-/Quellen-/Privatdienstanschlüsse und ihre
 konkreten Freigabeabhängigkeiten stehen in
 [BROWSER-ANSCHLUSS-20261017.md](BROWSER-ANSCHLUSS-20261017.md).
+
+
+### Showbox
+
+After sign-in, the navigation and inspector panes offer independent Agent
+Authority Showboxes. Settings enables either side and manages campaign
+selection and ZIP import. The shared player assets are pinned to KiraBridge
+`81bd9ec9`, including its host-supplied storage interface. The browser scopes
+the storage and preferences to the signed-in account and side. The campaign
+feed receives anonymous HTTPS requests. Reports, account credentials and
+authentication remain on the existing private service.

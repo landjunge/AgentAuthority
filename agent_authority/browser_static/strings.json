@@ -1750,5 +1750,13 @@
   "relation.context-case": {
     "de": "zugeordneter Vorgang",
     "en": "associated case"
-  }
+  },
+  "showbox.title": {"de": "Showbox", "en": "Showbox"},
+  "showbox.navigation": {"de": "Navigation", "en": "Navigation"},
+  "showbox.links": {"de": "Showbox links", "en": "Left Showbox"},
+  "showbox.rechts": {"de": "Showbox rechts", "en": "Right Showbox"},
+  "showbox.campaign": {"de": "Kampagne", "en": "Campaign"},
+  "showbox.automatic": {"de": "Automatisch", "en": "Automatic"},
+  "showbox.import": {"de": "Kampagnen-ZIP importieren", "en": "Import campaign ZIP"},
+  "showbox.error": {"de": "Kampagne konnte nicht übernommen werden. Prüfe das ZIP-Paket oder wähle eine andere Kampagne.", "en": "Could not apply the campaign. Check the ZIP package or choose another campaign."}
 }

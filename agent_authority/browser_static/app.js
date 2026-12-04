@@ -192,6 +192,7 @@
   let catalog = {}, preference = "system", language = "de", graph = {nodes: [], edges: []}, layout = graphLayout([], []), navigationEpoch = "", loadGeneration = 0;
   let currentMessage = {key: "", variant: "", values: {}};
   const navigation = new NavigationHistory(100);
+  let showboxes;
   const svgElements = new Map(), edgeElements = [], graphStatuses = new Map();
   function readPreference(key, fallback) { try { return localStorage.getItem("agent-authority." + key) || fallback; } catch (_) { return fallback; } }
   function savePreference(key, value) { try { localStorage.setItem("agent-authority." + key, value); } catch (_) { /* Private storage may be disabled. */ } }
@@ -216,6 +217,7 @@
   function button(text, callback, className) { const el = element("button", className, text); el.type = "button"; el.addEventListener("click", callback); return el; }
   function translateStatic() {
     document.documentElement.lang = language;
+    showboxes?.setLocale(language);
     for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = L(el.dataset.i18n);
     for (const el of document.querySelectorAll("[data-i18n-placeholder]")) el.placeholder = L(el.dataset.i18nPlaceholder);
     for (const el of document.querySelectorAll("[data-i18n-title]")) { el.title = L(el.dataset.i18nTitle); el.setAttribute("aria-label", L(el.dataset.i18nTitle)); }
@@ -249,6 +251,8 @@
   }
   function setBusy(delta) { state.busy = Math.max(0, state.busy + delta); document.body.classList.toggle("busy", state.busy > 0); $("main").setAttribute("aria-busy", String(state.busy > 0)); }
   function showLogin() {
+    showboxes?.destroy();
+    showboxes = undefined;
     loadGeneration++;
     state.session = null; state.reports = []; state.graph = EMPTY_GRAPH(); state.report = null; state.privateReport = null; state.reportId = ""; state.metadata = {}; state.status = null;
     $("application").hidden = true; $("login-screen").hidden = false; $("activity-rows").replaceChildren(); $("inspector-content").replaceChildren(); $("graph-nodes").replaceChildren(); $("graph-edges").replaceChildren();
@@ -264,6 +268,16 @@
     $("login-screen").hidden = true; $("application").hidden = false;
     renderAccountLabel();
     resetNavigation(); renderScopes(); render();
+    const accountId = session.user?.id;
+    if (typeof accountId === "string" && accountId) {
+      import(new URL("static/authority-showbox.mjs", appBase)).then(({ mountAuthorityShowboxes }) => {
+        if (state.session !== session) return;
+        showboxes?.destroy();
+        showboxes = mountAuthorityShowboxes({ accountId, locale: language });
+      }).catch(() => {
+        // The application and its controls remain available without this optional module.
+      });
+    }
     await refreshReports(false);
     try { state.status = await api("/api/status"); renderService(); } catch (error) { if (state.session) message(errorKey(error), "error"); }
     if (helpCenterDemoPending && state.session) { helpCenterDemoPending = false; await loadHelpCenterDemo(); }
