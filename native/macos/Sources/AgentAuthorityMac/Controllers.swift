@@ -326,19 +326,24 @@ final class InspectorController:NSViewController {
 final class MainSplitController:NSSplitViewController {
     let state:AppState;let sidebar:SidebarController;let main:MainPanelController;let inspector:InspectorController
     var navigate:((String)->Void)?
+    private lazy var showboxLeft = AuthorityShowboxPane(side: .links, normal: sidebar)
+    private lazy var showboxRight = AuthorityShowboxPane(side: .rechts, normal: inspector)
+    func showbox(_ side: AuthorityShowboxSide) -> AuthorityShowboxPane {
+        side == .links ? showboxLeft : showboxRight
+    }
     private var narrowFamilyWidth=false, inspectorCollapsedForWidth=false
     init(_ state:AppState){self.state=state;sidebar=SidebarController(state);main=MainPanelController(state);inspector=InspectorController(state);super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
-    override func viewDidLoad(){super.viewDidLoad();let s=NSSplitViewItem(sidebarWithViewController:sidebar);s.minimumThickness=176;s.maximumThickness=220;s.preferredThicknessFraction=0.11;s.canCollapse=true
+    override func viewDidLoad(){super.viewDidLoad();let s=NSSplitViewItem(sidebarWithViewController:showboxLeft);s.minimumThickness=196;s.maximumThickness=196;s.preferredThicknessFraction=0.11;s.canCollapse=true
         let m=NSSplitViewItem(viewController:main);m.minimumThickness=670
-        let i=NSSplitViewItem(viewController:inspector);i.minimumThickness=292;i.maximumThickness=370;i.canCollapse=true;i.preferredThicknessFraction=0.18
+        let i=NSSplitViewItem(viewController:showboxRight);i.minimumThickness=310;i.maximumThickness=310;i.canCollapse=true;i.preferredThicknessFraction=0.18
         addSplitViewItem(s);addSplitViewItem(m);addSplitViewItem(i);sidebar.navigate={ [weak self] key in self?.navigate?(key) }
         main.didNavigate={ [weak self] in self?.inspector.reload() }
         main.select={ [weak self] id in self?.select(id) };inspector.select={ [weak self] id in self?.select(id) }
     }
     func select(_ id:String){if !state.document.trace(state.chainAnchor).contains(id){if state.graphMode==0{main.recordNavigation()};state.chainAnchor=id};state.selected=id;main.selectedUpdated();if state.graphMode==0{main.updateGraph(fit:false)};inspector.reload()}
     func refresh(){sidebar.reload();main.updateContent();inspector.reload()}
-    func localize(){sidebar.reload();main.build();inspector.reload()}
+    func localize(){sidebar.reload();main.build();inspector.reload();showboxLeft.localize();showboxRight.localize()}
     func adaptToFamilyWidth(_ width:CGFloat) {
         let narrow = width < 1150
         if splitViewItems.count == 3 {

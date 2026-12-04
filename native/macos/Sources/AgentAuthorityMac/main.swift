@@ -1,5 +1,6 @@
 import AppKit
 import AuthorityCore
+import UniformTypeIdentifiers
 
 private final class AppWindow:NSWindow {
     override func constrainFrameRect(_ frameRect:NSRect,to screen:NSScreen?)->NSRect {
@@ -128,18 +129,91 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
     @objc func about(){let a=NSAlert();a.messageText=L("app.name");a.informativeText=L("app.tagline")+"\n"+L("app.observer");a.addButton(withTitle:L("button.close"));a.runModal()}
     @objc func shortcuts(){let a=NSAlert();a.messageText=L("menu.shortcuts");a.informativeText=L("help.body");a.addButton(withTitle:L("button.close"));a.runModal()}
     @objc func showHost(){if hostWindow==nil{hostWindow=NSWindow(contentRect:NSRect(x:0,y:0,width:830,height:920),styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false);hostWindow?.isReleasedWhenClosed=false;hostWindow?.minSize=NSSize(width:780,height:850);hostWindow?.contentViewController=HostController(host);hostWindow?.center()};hostWindow?.title=L("host.title");hostWindow?.makeKeyAndOrderFront(nil);host.check()}
-    @objc func settings(){if settingsWindow==nil{settingsWindow=NSWindow(contentRect:NSRect(x:0,y:0,width:530,height:315),styleMask:[.titled,.closable],backing:.buffered,defer:false);settingsWindow?.isReleasedWhenClosed=false;settingsWindow?.center()};settingsWindow?.title=L("settings.title");settingsWindow?.contentViewController=makeSettings();settingsWindow?.makeKeyAndOrderFront(nil)}
+    @objc func settings(){if settingsWindow==nil{settingsWindow=NSWindow(contentRect:NSRect(x:0,y:0,width:530,height:378),styleMask:[.titled,.closable],backing:.buffered,defer:false);settingsWindow?.isReleasedWhenClosed=false;settingsWindow?.center()};settingsWindow?.title=L("settings.title");settingsWindow?.contentViewController=makeSettings();settingsWindow?.makeKeyAndOrderFront(nil)}
     func makeSettings()->NSViewController{let c=NSViewController();let root=LayoutView();c.view=root
         let language=label("settings.language"),appearance=label("settings.appearance"),runtime=label("settings.runtime"),note=wrapping(L("settings.note"))
         let lang=NSPopUpButton();lang.addItems(withTitles:[L("settings.system"),L("settings.de"),L("settings.en")]);lang.selectItem(at:["system","de","en"].firstIndex(of:Localization.shared.preference) ?? 0);lang.target=self;lang.action=#selector(languageChanged(_:))
         let theme=NSPopUpButton();theme.addItems(withTitles:[L("settings.systemTheme"),L("settings.dark"),L("settings.light")]);theme.selectItem(at:["system","dark","light"].firstIndex(of:UserDefaults.standard.string(forKey:"appearance") ?? "system") ?? 0);theme.target=self;theme.action=#selector(themeChanged(_:))
         let choose=button("settings.choosePython",target:self,action:#selector(choosePython));let path=wrapping(bridge.interpreter?.path ?? L("source.noRuntime"),size:10)
         [language,appearance,runtime,note,lang,theme,choose,path].forEach{root.addSubview($0)}
-        root.arrange={r in language.frame=NSRect(x:22,y:27,width:170,height:24);lang.frame=NSRect(x:205,y:24,width:300,height:28);appearance.frame=NSRect(x:22,y:74,width:170,height:24);theme.frame=NSRect(x:205,y:70,width:300,height:28);runtime.frame=NSRect(x:22,y:121,width:200,height:24);choose.frame=NSRect(x:237,y:118,width:267,height:28);path.frame=NSRect(x:22,y:155,width:r.width-44,height:50);note.frame=NSRect(x:22,y:227,width:r.width-44,height:65)};return c
+        let showboxRows = AuthorityShowboxSide.allCases.map { makeShowboxSettings(for: $0, in: root) }
+        root.arrange={r in
+            language.frame=NSRect(x:22,y:27,width:170,height:24);lang.frame=NSRect(x:205,y:24,width:300,height:28);appearance.frame=NSRect(x:22,y:74,width:170,height:24);theme.frame=NSRect(x:205,y:70,width:300,height:28);runtime.frame=NSRect(x:22,y:121,width:200,height:24);choose.frame=NSRect(x:237,y:118,width:268,height:28);path.frame=NSRect(x:22,y:155,width:r.width-44,height:50)
+            for (index, row) in showboxRows.enumerated() {
+                let top = CGFloat(208 + index * 36)
+                row.toggle.frame = NSRect(x:22,y:top,width:152,height:28)
+                row.campaign.frame = NSRect(x:177,y:top,width:202,height:28)
+                row.zip.frame = NSRect(x:385,y:top,width:122,height:28)
+            }
+            note.frame=NSRect(x:22,y:284,width:r.width-44,height:65)
+        }
+        return c
+    }
+    private func makeShowboxSettings(for side: AuthorityShowboxSide, in parent: NSView)
+        -> (toggle: NSButton, campaign: NSPopUpButton, zip: NSButton) {
+        let pane = split.showbox(side)
+        let toggle = NSButton(checkboxWithTitle: side.title, target: self, action: #selector(toggleShowbox(_:)))
+        toggle.tag = side.tag
+        toggle.state = pane.enabled ? .on : .off
+        let campaign = NSPopUpButton()
+        campaign.tag = side.tag
+        campaign.target = self
+        campaign.action = #selector(selectShowboxCampaign(_:))
+        campaign.setAccessibilityLabel(side.title)
+        let zip = button("showbox.import", target: self, action: #selector(importShowboxCampaign(_:)))
+        zip.tag = side.tag
+        let update = { [weak pane, weak campaign, weak zip] in
+            guard let pane, let campaign, let zip else { return }
+            let titles = [L("showbox.automatic")] + pane.campaigns.map(\.title)
+            if campaign.itemTitles != titles {
+                campaign.removeAllItems()
+                campaign.addItems(withTitles: titles)
+            }
+            let selected = pane.selection.flatMap { id in pane.campaigns.firstIndex { $0.id == id } }
+            campaign.selectItem(at: selected.map { $0 + 1 } ?? 0)
+            campaign.isEnabled = pane.enabled
+            zip.isEnabled = pane.enabled
+        }
+        pane.onCampaignsChanged = update
+        update()
+        [toggle,campaign,zip].forEach { parent.addSubview($0) }
+        return (toggle,campaign,zip)
+    }
+    @objc private func toggleShowbox(_ button: NSButton) {
+        split.showbox(.from(tag: button.tag)).setEnabled(button.state == .on)
+    }
+    @objc private func selectShowboxCampaign(_ button: NSPopUpButton) {
+        split.showbox(.from(tag: button.tag)).selectCampaign(index: button.indexOfSelectedItem) {
+            showError("showbox.error")
+        }
+    }
+    @objc private func importShowboxCampaign(_ button: NSButton) {
+        let dialog = NSOpenPanel()
+        dialog.canChooseDirectories = false
+        dialog.allowedContentTypes = [.zip]
+        dialog.title = L("showbox.import")
+        guard dialog.runModal() == .OK, let url = dialog.url else { return }
+        guard let file = try? FileHandle(forReadingFrom: url) else {
+            showError("showbox.error")
+            return
+        }
+        defer { try? file.close() }
+        let limit = 41 * 1024 * 1024
+        guard let data = try? file.read(upToCount: limit + 1), data.count <= limit else {
+            showError("showbox.error")
+            return
+        }
+        split.showbox(.from(tag: button.tag)).importCampaign(content: data) {
+            showError("showbox.error")
+        }
     }
     @objc func languageChanged(_ b:NSPopUpButton){Localization.shared.choose(["system","de","en"][b.indexOfSelectedItem])}
     @objc func themeChanged(_ b:NSPopUpButton){let theme=["system","dark","light"][b.indexOfSelectedItem];UserDefaults.standard.set(theme,forKey:"appearance");setAppearance(theme)}
-    func setAppearance(_ theme:String){NSApp.appearance=theme=="dark" ? NSAppearance(named:.darkAqua):theme=="light" ? NSAppearance(named:.aqua):nil;split?.refresh()}
+    func setAppearance(_ theme:String){
+        NSApp.appearance=theme=="dark" ? NSAppearance(named:.darkAqua) : theme=="light" ? NSAppearance(named:.aqua) : nil
+        split?.refresh()
+        for side in AuthorityShowboxSide.allCases { split?.showbox(side).setTheme(theme) }
+    }
     @objc func choosePython(){let p=NSOpenPanel();p.canChooseDirectories=false;p.canChooseFiles=true;p.title=L("settings.choosePython");guard p.runModal() == .OK,let url=p.url,FileManager.default.isExecutableFile(atPath:url.path)else{return};UserDefaults.standard.set(url.path,forKey:"pythonPath");settingsWindow?.contentViewController=makeSettings()}
     func diagnostics(){
         if let path=argument("--ui-regression-json") {

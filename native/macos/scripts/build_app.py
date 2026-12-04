@@ -31,6 +31,8 @@ REQUIRED_SOURCE_PATHS = (
     "native/macos/Package.swift",
     "native/macos/Sources/AgentAuthorityMac/main.swift",
     "native/macos/Sources/AgentAuthorityMac/Resources/ProductHeader/networkpunkt-appbar-assets.json",
+    "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/showbox.css",
+    "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/showbox.mjs",
     "native/macos/Sources/AuthorityCore/Resources/Strings.json",
     "native/macos/Sources/NativeSupport/Transport.m",
     "native/macos/Sources/NativeSupport/include/NativeSupport.h",
@@ -339,6 +341,9 @@ def extract_build(args, source_revision, source_repository, build_repository):
     # The packaged header resolves its original assets without a checkout or SwiftPM build path.
     shutil.copytree(
         root / "Sources/AgentAuthorityMac/Resources/ProductHeader", resources / "ProductHeader"
+    )
+    shutil.copytree(
+        root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox"
     )
     info = {
         "CFBundleIdentifier": BUNDLE_ID,

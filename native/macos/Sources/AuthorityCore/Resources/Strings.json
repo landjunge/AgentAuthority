@@ -1562,5 +1562,12 @@
   "family.language": {
     "de": "Oberflächensprache",
     "en": "Interface language"
-  }
+  },
+  "showbox.links": {"de": "Showbox links", "en": "Left Showbox"},
+  "showbox.rechts": {"de": "Showbox rechts", "en": "Right Showbox"},
+  "showbox.navigation": {"de": "Navigation", "en": "Navigation"},
+  "showbox.automatic": {"de": "Automatisch", "en": "Automatic"},
+  "showbox.import": {"de": "ZIP importieren …", "en": "Import ZIP…"},
+  "showbox.error": {"de": "Die Showbox-Kampagne konnte nicht übernommen werden.", "en": "The Showbox campaign could not be applied."},
+  "showbox.unavailable": {"de": "Showbox derzeit nicht verfügbar.", "en": "Showbox currently unavailable."}
 }

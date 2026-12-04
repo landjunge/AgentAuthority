@@ -26,6 +26,15 @@ controlled writer and compiled observer system extension. No pip installation,
 Terminal process or project checkout is required when using the built app.
 An explicit external Python 3.12+ interpreter may be selected in Settings.
 
+## Showbox
+
+The existing AppKit window offers optional Showbox tabs in the navigation and
+inspector panes. Settings manages each side independently, including campaign
+selection and ZIP import. The shared player assets come from KiraBridge
+`f2e48824` and are bundled locally for the WebKit view. Campaigns update from
+the public Agent Authority channels. The app caches the last verified campaign
+in its WebKit data store, using separate keys for the two sides.
+
 The default build is **ad-hoc signed for local development**. It is not notarized
 and cannot activate an Endpoint Security collector. Privacy grants are tied to
 the executing signed component; rebuilding can require renewed user consent.
