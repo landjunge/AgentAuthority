@@ -1547,6 +1547,10 @@
     "de": "Fensterwechsel bestätigt; Peerstatus unverändert",
     "en": "Window switch confirmed; peer status unchanged"
   },
+  "family.kirosNotTarget": {
+    "de": "KirOS ist noch kein Wechselziel. KirOS-App über ihren Starter öffnen.",
+    "en": "KirOS is not a switch target yet. Open the KirOS app using its launcher."
+  },
   "family.switchUnknown": {
     "de": "Fensterwechsel nicht bestätigt. Sichtbarkeit prüfen; keine automatische Wiederholung.",
     "en": "Window switch unconfirmed. Check visibility; no automatic retry."

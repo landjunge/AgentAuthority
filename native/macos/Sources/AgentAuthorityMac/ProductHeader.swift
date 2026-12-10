@@ -3,8 +3,11 @@ import AuthorityCore
 
 /// UI metadata only. No collector, process or transport state is inferred.
 final class ProductHeaderView: NSStackView {
-    private let names = ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority"]
-    private let ids = FamilySwitchClient.productIDs
+    /// The six family products in the fixed order; only the first five are native switch targets.
+    static let names = ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority", "KirOS"]
+    static let ids = FamilySwitchClient.productIDs + ["kiros"]
+    private let names = ProductHeaderView.names
+    private let ids = ProductHeaderView.ids
     var onOpen: ((String) -> Void)?
     var onDetail: ((String) -> Void)?
 
@@ -27,6 +30,12 @@ final class ProductHeaderView: NSStackView {
                asset.viewport.allSatisfy({ $0.isFinite && $0 >= 0 }), asset.viewport[2] > 0, asset.viewport[3] > 0,
                let url = productHeaderResourceURL(asset.file, extension: nil) {
                 button.crop = NSRect(x:asset.viewport[0], y:asset.viewport[1], width:asset.viewport[2], height:asset.viewport[3])
+                button.original = NSImage(contentsOf:url); button.original?.size = NSSize(width:256,height:256)
+            }
+            if ids[index] == "kiros", let url = productHeaderResourceURL("np-appbar-kiros-dark-128", extension: "png") {
+                // Original KirOS pixels, unchanged; the crop is the frame box of the shared README header icon
+                // (frame_box_256 [27,32,202,192], drawn at 1.19129 with offset -24.485) mapped to 256-pt source space.
+                button.crop = NSRect(x:43.2, y:47.4, width:169.6, height:161.2)
                 button.original = NSImage(contentsOf:url); button.original?.size = NSSize(width:256,height:256)
             }
             button.translatesAutoresizingMaskIntoConstraints = false
