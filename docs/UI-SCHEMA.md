@@ -51,3 +51,18 @@ keeps its own larger minimum window (900×640); the shared frame never lowers it
 toolbar toggle (`toolbar.magnet`, centred between the sidebar and the console items) switches it;
 default on. `FamilyMagnetTests` covers the protocol, adoption, toggle and the toolbar item; the
 on-screen window behaviour is accepted by the owner.
+
+## Showbox tabs in the side columns
+
+Work plan `7bb627e45ec3`, design `d08b73529010` (#811). `SideTabsController` wraps the sidebar
+(`links`) and the inspector (`rechts`) with an optional segmented tab row directly under the header
+(Views / Details | Showbox). The player is the pinned ThreadDesk module (`Resources/Showbox/showbox.mjs`,
+SHA-256 asserted in `ShowboxTabsTests`) with its page, served from the app bundle by the private URL
+scheme `aa-showbox://panel/` (fixed file whitelist, CSP that allows only the feed origin, navigation
+away from the scheme refused, no native bridge). The player exists only while its tab is selected and
+its column is visible: selecting the regular tab, collapsing the column or hiding the row unloads it.
+**View → Showbox tab left/right** hide a row per side (stored per side with the selected tab); the
+regular content then fills the column without a gap. Feed: `AGENT_AUTHORITY_SHOWBOX_BASE_URL` (default
+the same public Showbox server as ThreadDesk; empty switches the tabs off; https only).
+Verified by `ShowboxTabsTests` (address rules, whitelist, lifecycle, setting, wrapping); the live feed
+and the on-screen look are accepted by the owner.

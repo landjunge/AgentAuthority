@@ -31,6 +31,8 @@ REQUIRED_SOURCE_PATHS = (
     "native/macos/Package.swift",
     "native/macos/Sources/AgentAuthorityMac/main.swift",
     "native/macos/Sources/AgentAuthorityMac/Resources/ProductHeader/networkpunkt-appbar-assets.json",
+    "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/showbox.mjs",
+    "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/panel.html",
     "native/macos/Sources/AuthorityCore/Resources/Strings.json",
     "native/macos/Sources/NativeSupport/Transport.m",
     "native/macos/Sources/NativeSupport/include/NativeSupport.h",
@@ -340,6 +342,8 @@ def extract_build(args, source_revision, source_repository, build_repository):
     shutil.copytree(
         root / "Sources/AgentAuthorityMac/Resources/ProductHeader", resources / "ProductHeader"
     )
+    # The Showbox panel (pinned module + page) is served from the bundle by a private URL scheme.
+    shutil.copytree(root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox")
     info = {
         "CFBundleIdentifier": BUNDLE_ID,
         "CFBundleName": "Agent Authority",
