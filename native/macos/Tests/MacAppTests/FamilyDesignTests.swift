@@ -35,7 +35,7 @@ final class FamilyDesignTests: XCTestCase {
     func testBundledOriginalsMatchThePinnedSharedManifest() throws {
         let manifest = try XCTUnwrap(ProductHeaderAssetManifest.load())
         XCTAssertEqual(manifest.version, "1.2.2")
-        XCTAssertEqual(manifest.files.map(\.appId), FamilySwitchClient.productIDs)
+        XCTAssertEqual(manifest.files.map(\.appId), FamilySwitchClient.iconProductIDs)
         for asset in manifest.files {
             let url = try XCTUnwrap(productHeaderResourceURL(asset.file, extension: nil))
             let digest = SHA256.hash(data: try Data(contentsOf: url)).map { String(format: "%02x", $0) }.joined()
@@ -125,7 +125,7 @@ final class FamilyDesignTests: XCTestCase {
         }
     }
 
-    func testSidePanesHaveOneFixedWidthOf292AndKirosIsNotASwitchTarget() {
+    func testSidePanesHaveOneFixedWidthOf292AndKirosIsASwitchTarget() {
         _ = NSApplication.shared
         let split = MainSplitController(AppState())
         _ = split.view
@@ -133,8 +133,9 @@ final class FamilyDesignTests: XCTestCase {
         XCTAssertEqual(split.splitViewItems[0].maximumThickness, 292)
         XCTAssertEqual(split.splitViewItems[2].minimumThickness, 292)
         XCTAssertEqual(split.splitViewItems[2].maximumThickness, 292)
-        XCTAssertEqual(ProductHeaderView.ids, FamilySwitchClient.productIDs + ["kiros"])
-        XCTAssertThrowsError(try FamilySwitchClient.arguments(target: "kiros", sourcePID: 123))
+        XCTAssertEqual(ProductHeaderView.ids, FamilySwitchClient.productIDs)
+        XCTAssertEqual(try FamilySwitchClient.arguments(target: "kiros", sourcePID: 123),
+                       ["--principal", "local", "family", "switch", "kiros", "--source-pid", "123"])
     }
 
     func testSmallSharedOuterFrameKeepsExistingSplitViewsAndAllowsEitherSidePane() {

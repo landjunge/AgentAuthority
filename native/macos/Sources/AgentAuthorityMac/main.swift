@@ -62,7 +62,6 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         showMainWindow(); return false
     }
     func switchFamilyProduct(_ target:String) {
-        if target == "kiros" { familyContent?.header.showDetail(L("family.kirosNotTarget")); return }
         guard window.attachedSheet == nil, NSApp.modalWindow == nil else {
             familyContent?.header.showDetail(L("family.switchUnknown")); return
         }
