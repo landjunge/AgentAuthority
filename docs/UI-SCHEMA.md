@@ -39,3 +39,15 @@ python3.12 native/macos/scripts/check_sources.py
 ```
 
 The [native visual regression runner](../native/macos/scripts/check_ui_regressions.py) accepts an isolated candidate executable and output directory. The [verification guide](../native/macos/README.md#verification) documents invocation and the distinction between synthetic UI checks and privileged collector qualification. [Recorded fixture evidence](evidence/seven-tools-20261018/native-captures.json)
+
+## Magnet mode (shared family window frame)
+
+Work plan `7bb627e45ec3`, design `d08b73529010`. `FamilyWindowMagnet.swift` is the KiraBridge Magnet
+implementation (protocol in KiraBridge `docs/UI-SCHEMA.md`): shared outer frame in
+`…/KiraBridge Family/Window Magnet/state.json` (v1, AppKit points, origin lower left), flock on
+`state.lock`, atomic replace; join at start with the window's own frame (adopt the shared frame
+when family peers run), publish moves while foreground, follow foreign changes. Agent Authority
+keeps its own larger minimum window (900×640); the shared frame never lowers it. The green
+toolbar toggle (`toolbar.magnet`, centred between the sidebar and the console items) switches it;
+default on. `FamilyMagnetTests` covers the protocol, adoption, toggle and the toolbar item; the
+on-screen window behaviour is accepted by the owner.

@@ -12,6 +12,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
     let familySwitch = FamilySwitchClient()
     var familyContent:FamilyContentController?
     var observer:NSObjectProtocol?
+    var windowMagnet:FamilyWindowMagnet?;weak var magnetButton:NSButton?
     func applicationDidFinishLaunching(_ notification:Notification){
         // Only an identical installed executable is a duplicate; historical review bundles stay independent.
         if Bundle.main.bundleURL.pathExtension == "app", Bundle.main.bundleIdentifier == "de.agentauthority.observer",
@@ -44,6 +45,9 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         host.onEvents={ [weak self] doc in guard let self else{return};self.state.document=doc;self.state.selected=doc.nodes.first?.id ?? "";self.state.graphMode=0;self.state.inputURL=nil;self.split.main.build();self.split.refresh();self.split.main.updateGraph(fit:true) }
         if let path=argument("--normal-state-json"){observeNormalStartup(URL(fileURLWithPath:path))}
         buildMenu();observer=NotificationCenter.default.addObserver(forName:Localization.changed,object:nil,queue:.main){[weak self]_ in self?.localize()}
+        // Magnet mode: shared family window frame (default on); this window's own geometry is the join frame.
+        let magnet=FamilyWindowMagnet(window:window,initialFrame:window.frame,hasPeers:FamilyWindowMagnet.hasRunningPeers());windowMagnet=magnet
+        magnet.onStateChange={ [weak self] _ in self?.syncMagnetButton() };syncMagnetButton()
         window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)
         DispatchQueue.main.async{self.window.contentView?.layoutSubtreeIfNeeded();self.split.main.view.needsLayout=true;self.split.main.view.layoutSubtreeIfNeeded();self.split.main.fitPressed()}
         if argument("--probe-json") != nil{host.runProbe()}
@@ -98,9 +102,10 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         NSApp.mainMenu=root;NSApp.windowsMenu=windows;NSApp.helpMenu=help
     }
     func toolbarAllowedItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{toolbarDefaultItemIdentifiers(toolbar)}
-    func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{[.init("toolbar.sidebar"),.flexibleSpace,.init("nav.host"),.init("nav.settings"),.init("toolbar.inspector")]}
+    func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{[.init("toolbar.sidebar"),.flexibleSpace,.init("toolbar.magnet"),.flexibleSpace,.init("nav.host"),.init("nav.settings"),.init("toolbar.inspector")]}
     func toolbar(_ toolbar:NSToolbar,itemForItemIdentifier id:NSToolbarItem.Identifier,willBeInsertedIntoToolbar flag:Bool)->NSToolbarItem?{let item=NSToolbarItem(itemIdentifier:id);item.label=L(id.rawValue);item.toolTip=L(id.rawValue);item.target=self
         switch id.rawValue{case "toolbar.sidebar":item.image=NSImage(systemSymbolName:"sidebar.left",accessibilityDescription:item.label);item.action=#selector(toggleSidebar)
+        case "toolbar.magnet":let button=NSButton(image:FamilyWindowMagnet.icon,target:self,action:#selector(toggleMagnet));button.bezelStyle = .toolbar;button.setButtonType(.pushOnPushOff);magnetButton=button;item.view=button;syncMagnetButton()
         case "toolbar.inspector":item.image=NSImage(systemSymbolName:"sidebar.right",accessibilityDescription:item.label);item.action=#selector(toggleInspector)
         case "nav.host":item.image=NSImage(systemSymbolName:"desktopcomputer",accessibilityDescription:item.label);item.action=#selector(showHost)
         case "nav.settings":item.image=NSImage(systemSymbolName:"gearshape",accessibilityDescription:item.label);item.action=#selector(settings)
@@ -119,6 +124,11 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
     @objc func exportReport(){let p=NSSavePanel();p.nameFieldStringValue="AgentAuthority-Evidence.json";p.title=L("export.title");guard p.runModal() == .OK,let url=p.url else{return};do{let data:Data;if let raw=state.document.reportJSON{data=Data(raw.utf8)}else{let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys];data=try encoder.encode(state.document)};try data.write(to:url,options:.atomic)}catch{showError("export.error")}}
     @objc func loadDemo(){state.document=DemoData.make();state.selected="agent-001";state.query="";state.filter=0;state.graphMode=2;state.inputURL=nil;state.expandedGroups=[];split.main.build();split.refresh();split.main.updateGraph(fit:true)}
     @objc func cancelRead(){bridge.cancel()}
+    func syncMagnetButton(){guard let button=magnetButton else{return};let enabled=windowMagnet?.state?.enabled ?? false
+        button.isEnabled=windowMagnet?.state != nil;button.state=enabled ? .on : .off;button.contentTintColor=enabled ? Palette.green : .secondaryLabelColor
+        button.toolTip=L(button.isEnabled ? (enabled ? "toolbar.magnetOn" : "toolbar.magnetOff") : "toolbar.magnetUnavailable")
+        button.setAccessibilityLabel(L("toolbar.magnet"));button.setAccessibilityHelp(button.toolTip);button.setAccessibilityValue(L(enabled ? "toolbar.magnetEnabled" : "toolbar.magnetDisabled"))}
+    @objc func toggleMagnet(){windowMagnet?.toggle()}
     @objc func toggleSidebar(){split.toggleSidebar()}
     @objc func toggleInspector(){split.toggleInspector()}
     @objc func search(){split.main.focusSearch()}
