@@ -1,0 +1,196 @@
+import AppKit
+import AuthorityCore
+import WebKit
+
+/// Showbox tabs for the two side columns (family design #811, work plan 7bb627e45ec3, design
+/// d08b73529010). The player is the pinned Showbox module (byte copy of ThreadDesk's `showbox.mjs`)
+/// served from the app bundle through a private URL scheme, so the page needs no network server of its
+/// own. It exists only while its tab is selected and its column is visible.
+enum ShowboxPanelConfig {
+    static let scheme = "aa-showbox"
+    static let host = "panel"
+    static let defaultBase = "https://v2202608211799501333.goodsrv.de/showbox/v1/"
+    static let files: [String: String] = [
+        "panel.html": "text/html", "panel.js": "text/javascript",
+        "showbox.mjs": "text/javascript", "showbox.css": "text/css",
+    ]
+    static let sides = ["links", "rechts"]
+
+    /// `AGENT_AUTHORITY_SHOWBOX_BASE_URL`: unset = the family Showbox server, empty = tabs switched off.
+    /// Only an https feed is accepted.
+    static func baseURL(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL? {
+        let raw = (environment["AGENT_AUTHORITY_SHOWBOX_BASE_URL"] ?? defaultBase).trimmingCharacters(in: .whitespaces)
+        guard !raw.isEmpty, let url = URL(string: raw), url.scheme == "https", url.host != nil,
+              url.user == nil, url.password == nil else { return nil }
+        return url
+    }
+
+    static func panelURL(side: String, base: URL, language: String) -> URL? {
+        guard sides.contains(side) else { return nil }
+        var components = URLComponents()
+        components.scheme = scheme; components.host = host; components.path = "/panel.html"
+        components.queryItems = [URLQueryItem(name: "seite", value: side),
+                                 URLQueryItem(name: "base", value: base.absoluteString),
+                                 URLQueryItem(name: "lang", value: language == "en" ? "en" : "de")]
+        return components.url
+    }
+
+    /// The page may talk to the feed origin only; everything else stays inside its own scheme.
+    static func contentSecurityPolicy(base: URL) -> String {
+        let origin = "\(base.scheme ?? "https")://\(base.host ?? "")" + (base.port.map { ":\($0)" } ?? "")
+        return "default-src 'none'; script-src \(scheme):; style-src \(scheme): 'unsafe-inline'; "
+            + "img-src \(scheme): blob: data: \(origin); media-src blob: \(origin); connect-src \(origin); "
+            + "base-uri 'none'; form-action 'none'"
+    }
+}
+
+final class ShowboxSchemeHandler: NSObject, WKURLSchemeHandler {
+    let directory: URL?
+    let base: URL
+    init(directory: URL?, base: URL) { self.directory = directory; self.base = base }
+
+    /// Pure lookup: the scheme, host and a fixed file name decide, never a path from the page.
+    func resource(for url: URL?) -> (data: Data, mime: String)? {
+        guard let url, url.scheme == ShowboxPanelConfig.scheme, url.host == ShowboxPanelConfig.host,
+              url.pathComponents.count == 2, let mime = ShowboxPanelConfig.files[url.pathComponents[1]],
+              let directory, let data = try? Data(contentsOf: directory.appendingPathComponent(url.pathComponents[1]))
+        else { return nil }
+        return (data, mime)
+    }
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let found = resource(for: task.request.url) else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        let headers = ["Content-Type": found.mime + "; charset=utf-8", "Content-Length": String(found.data.count),
+                       "Content-Security-Policy": ShowboxPanelConfig.contentSecurityPolicy(base: base),
+                       "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"]
+        guard let url = task.request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)
+        else { task.didFailWithError(URLError(.badServerResponse)); return }
+        task.didReceive(response); task.didReceive(found.data); task.didFinish()
+    }
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+func showboxResourceDirectory() -> URL? {
+    if Bundle.main.bundleURL.pathExtension == "app" {
+        return Bundle.main.resourceURL?.appendingPathComponent("Showbox")
+    }
+    return Bundle.module.resourceURL?.appendingPathComponent("Showbox")
+}
+
+/// One loaded player. Creating the view loads the page, `unload()` destroys it again (stops polling).
+@MainActor
+final class ShowboxPanelView: NSView, WKNavigationDelegate {
+    private(set) var webView: WKWebView?
+    let side: String
+    init(side: String) { self.side = side; super.init(frame: .zero) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    var isLoaded: Bool { webView != nil }
+
+    func load(base: URL, language: String, directory: URL? = showboxResourceDirectory()) {
+        guard webView == nil, let url = ShowboxPanelConfig.panelURL(side: side, base: base, language: language) else { return }
+        let configuration = WKWebViewConfiguration()
+        configuration.setURLSchemeHandler(ShowboxSchemeHandler(directory: directory, base: base),
+                                          forURLScheme: ShowboxPanelConfig.scheme)
+        let view = WKWebView(frame: bounds, configuration: configuration)
+        view.navigationDelegate = self
+        view.setValue(false, forKey: "drawsBackground")
+        view.autoresizingMask = [.width, .height]
+        addSubview(view); webView = view
+        view.load(URLRequest(url: url))
+    }
+
+    func unload() {
+        webView?.stopLoading(); webView?.removeFromSuperview(); webView = nil
+    }
+
+    /// The page may only stay inside its own scheme; links and redirects are refused.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                             decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let url = action.request.url
+        decisionHandler(url?.scheme == ShowboxPanelConfig.scheme && url?.host == ShowboxPanelConfig.host ? .allow : .cancel)
+    }
+}
+
+/// Wraps a regular side controller with an optional tab row (regular | Showbox) directly under the header.
+@MainActor
+final class SideTabsController: NSViewController {
+    let side: String
+    let regular: NSViewController
+    private let tabs = NSSegmentedControl()
+    private let panel: ShowboxPanelView
+    private let defaults: UserDefaults
+    private let base: URL?
+    private let language: () -> String
+    private var observer: NSObjectProtocol?
+    nonisolated static let changed = Notification.Name("AgentAuthorityShowboxSettingChanged")
+
+    init(side: String, regular: NSViewController, defaults: UserDefaults = .standard,
+         base: URL? = ShowboxPanelConfig.baseURL(), language: @escaping () -> String = { Localization.shared.language }) {
+        self.side = side; self.regular = regular; self.defaults = defaults; self.base = base; self.language = language
+        panel = ShowboxPanelView(side: side)
+        super.init(nibName: nil, bundle: nil)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private var enabledKey: String { "showbox.\(side).enabled" }
+    private var tabKey: String { "showbox.\(side).tab" }
+    var isEnabled: Bool { base != nil && defaults.object(forKey: enabledKey) as? Bool != false }
+    var showboxSelected: Bool { isEnabled && defaults.string(forKey: tabKey) == "showbox" }
+    var tabRowVisible: Bool { !tabs.isHidden }
+    var player: ShowboxPanelView { panel }
+    private var columnVisible = true
+
+    nonisolated static func setEnabled(_ enabled: Bool, side: String, defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: "showbox.\(side).enabled")
+        NotificationCenter.default.post(name: changed, object: nil)
+    }
+
+    override func loadView() {
+        let root = LayoutView(); root.color = Palette.surface; view = root
+        addChild(regular)
+        tabs.segmentCount = 2; tabs.segmentStyle = .rounded; tabs.trackingMode = .selectOne
+        tabs.setLabel(L(side == "links" ? "showbox.tab.regularLeft" : "showbox.tab.regularRight"), forSegment: 0)
+        tabs.setLabel(L("showbox.tab"), forSegment: 1)
+        tabs.target = self; tabs.action = #selector(tabChanged)
+        tabs.setAccessibilityLabel("Showbox")
+        root.addSubview(regular.view); root.addSubview(panel); root.addSubview(tabs)
+        root.arrange = { [weak self] rect in
+            guard let self else { return }
+            let row = !self.tabs.isHidden
+            let top: CGFloat = row ? 33 : 0
+            self.tabs.frame = NSRect(x: 8, y: 4, width: max(0, rect.width - 16), height: 25)
+            let body = NSRect(x: 0, y: top, width: rect.width, height: max(0, rect.height - top))
+            self.regular.view.frame = body; self.panel.frame = body
+            self.columnVisible = rect.width >= 1
+            self.sync()
+        }
+        observer = NotificationCenter.default.addObserver(forName: Self.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.sync() }
+        }
+        sync()
+    }
+
+    @objc private func tabChanged() {
+        defaults.set(tabs.selectedSegment == 1 ? "showbox" : "main", forKey: tabKey)
+        sync()
+    }
+
+    /// Show the right tab and make the player exist exactly while it is selected and its column visible.
+    func sync() {
+        guard isViewLoaded else { return }
+        let selected = showboxSelected
+        tabs.isHidden = !isEnabled
+        tabs.selectedSegment = selected ? 1 : 0
+        regular.view.isHidden = selected
+        panel.isHidden = !selected
+        if selected && columnVisible, let base { panel.load(base: base, language: language()) }
+        else { panel.unload() }
+        view.needsLayout = true
+    }
+
+    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+}

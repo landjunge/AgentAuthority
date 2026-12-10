@@ -329,9 +329,9 @@ final class MainSplitController:NSSplitViewController {
     private var narrowFamilyWidth=false, inspectorCollapsedForWidth=false
     init(_ state:AppState){self.state=state;sidebar=SidebarController(state);main=MainPanelController(state);inspector=InspectorController(state);super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
-    override func viewDidLoad(){super.viewDidLoad();let s=NSSplitViewItem(sidebarWithViewController:sidebar);s.minimumThickness=292;s.maximumThickness=292;s.canCollapse=true
+    override func viewDidLoad(){super.viewDidLoad();let s=NSSplitViewItem(sidebarWithViewController:SideTabsController(side:"links",regular:sidebar));s.minimumThickness=292;s.maximumThickness=292;s.canCollapse=true
         let m=NSSplitViewItem(viewController:main);m.minimumThickness=670
-        let i=NSSplitViewItem(viewController:inspector);i.minimumThickness=292;i.maximumThickness=292;i.canCollapse=true
+        let i=NSSplitViewItem(viewController:SideTabsController(side:"rechts",regular:inspector));i.minimumThickness=292;i.maximumThickness=292;i.canCollapse=true
         addSplitViewItem(s);addSplitViewItem(m);addSplitViewItem(i);sidebar.navigate={ [weak self] key in self?.navigate?(key) }
         main.didNavigate={ [weak self] in self?.inspector.reload() }
         main.select={ [weak self] id in self?.select(id) };inspector.select={ [weak self] id in self?.select(id) }

@@ -1586,5 +1586,25 @@
   "toolbar.magnetDisabled": {
     "de": "aus",
     "en": "off"
+  },
+  "showbox.tab": {
+    "de": "Showbox",
+    "en": "Showbox"
+  },
+  "showbox.tab.regularLeft": {
+    "de": "Ansichten",
+    "en": "Views"
+  },
+  "showbox.tab.regularRight": {
+    "de": "Details",
+    "en": "Details"
+  },
+  "showbox.menu.links": {
+    "de": "Showbox-Tab links",
+    "en": "Showbox tab left"
+  },
+  "showbox.menu.rechts": {
+    "de": "Showbox-Tab rechts",
+    "en": "Showbox tab right"
   }
 }

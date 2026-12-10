@@ -96,7 +96,10 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         func add(_ key:String,_ action:Selector,_ shortcut:String,_ menu:NSMenu){let i=NSMenuItem(title:L(key),action:action,keyEquivalent:shortcut);i.target=self;menu.addItem(i)}
         add("menu.about",#selector(about),"",appMenu);add("nav.settings",#selector(settings),",",appMenu);appMenu.addItem(.separator());add("menu.quit",#selector(quit),"q",appMenu)
         add("button.open",#selector(openSource),"o",file);add("button.report",#selector(openReport),"",file);add("button.export",#selector(exportReport),"s",file);add("button.refresh",#selector(refreshSource),"r",file);add("button.cancel",#selector(cancelRead),".",file)
-        add("toolbar.sidebar",#selector(toggleSidebar),"",view);add("toolbar.inspector",#selector(toggleInspector),"i",view);add("graph.search",#selector(search),"f",view);add("button.fit",#selector(fit),"0",view);add("mode.demo",#selector(loadDemo),"",view);add("nav.host",#selector(showHost),"",view)
+        add("toolbar.sidebar",#selector(toggleSidebar),"",view);
+        for side in ShowboxPanelConfig.sides{let item=NSMenuItem(title:L("showbox.menu."+side),action:#selector(toggleShowboxTab(_:)),keyEquivalent:"");item.target=self;item.representedObject=side
+            item.state=(UserDefaults.standard.object(forKey:"showbox.\(side).enabled") as? Bool) == false ? .off : .on;item.isEnabled=ShowboxPanelConfig.baseURL() != nil;view.addItem(item)}
+        add("toolbar.inspector",#selector(toggleInspector),"i",view);add("graph.search",#selector(search),"f",view);add("button.fit",#selector(fit),"0",view);add("mode.demo",#selector(loadDemo),"",view);add("nav.host",#selector(showHost),"",view)
         add("menu.minimize",#selector(minimize),"m",windows);add("menu.shortcuts",#selector(shortcuts),"?",help)
         for (title,submenu) in [(L("app.name"),appMenu),(L("menu.file"),file),(L("menu.view"),view),(L("menu.window"),windows),(L("menu.help"),help)]{let item=NSMenuItem(title:title,action:nil,keyEquivalent:"");item.submenu=submenu;root.addItem(item)}
         NSApp.mainMenu=root;NSApp.windowsMenu=windows;NSApp.helpMenu=help
@@ -129,6 +132,8 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         button.toolTip=L(button.isEnabled ? (enabled ? "toolbar.magnetOn" : "toolbar.magnetOff") : "toolbar.magnetUnavailable")
         button.setAccessibilityLabel(L("toolbar.magnet"));button.setAccessibilityHelp(button.toolTip);button.setAccessibilityValue(L(enabled ? "toolbar.magnetEnabled" : "toolbar.magnetDisabled"))}
     @objc func toggleMagnet(){windowMagnet?.toggle()}
+    @objc func toggleShowboxTab(_ sender:NSMenuItem){guard let side=sender.representedObject as? String else{return}
+        let enabled=sender.state == .off;SideTabsController.setEnabled(enabled,side:side);sender.state=enabled ? .on : .off}
     @objc func toggleSidebar(){split.toggleSidebar()}
     @objc func toggleInspector(){split.toggleInspector()}
     @objc func search(){split.main.focusSearch()}
