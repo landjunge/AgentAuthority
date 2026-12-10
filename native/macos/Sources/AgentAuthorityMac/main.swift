@@ -28,7 +28,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         if let count=argument("--demo-agents").flatMap(Int.init){state.document=DemoData.make(agents:count)}
         if let path=argument("--report"),let data=try? readBoundedReport(URL(fileURLWithPath:path)),let doc=try? ReportProjection.decode(data){state.document=doc;state.selected=doc.nodes.first?.id ?? "";state.graphMode=0}
         split=MainSplitController(state);window=AppWindow(contentRect:NSRect(x:0,y:0,width:1680,height:960),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
-        window.title=windowTitle();window.subtitle=L("app.tagline");window.identifier=NSUserInterfaceItemIdentifier("family.agent-authority.main");familyContent=FamilyContentController(split:split);window.contentViewController=familyContent;window.minSize=NSSize(width:900,height:600);window.isReleasedWhenClosed=false
+        window.title=windowTitle();window.subtitle=L("app.tagline");window.identifier=NSUserInterfaceItemIdentifier("family.agent-authority.main");familyContent=FamilyContentController(split:split);window.contentViewController=familyContent;window.minSize=NSSize(width:900,height:640);window.isReleasedWhenClosed=false
         let visible=NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:1800,height:1100)
         let preferred=NSSize(width:min(2300,max(1140,visible.width-70)),height:min(1260,max(700,visible.height-90)))
         window.setContentSize(preferred);window.center();window.tabbingMode = .disallowed
@@ -62,6 +62,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         showMainWindow(); return false
     }
     func switchFamilyProduct(_ target:String) {
+        if target == "kiros" { familyContent?.header.showDetail(L("family.kirosNotTarget")); return }
         guard window.attachedSheet == nil, NSApp.modalWindow == nil else {
             familyContent?.header.showDetail(L("family.switchUnknown")); return
         }
