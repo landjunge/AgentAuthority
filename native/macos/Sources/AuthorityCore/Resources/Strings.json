@@ -1562,5 +1562,29 @@
   "family.language": {
     "de": "Oberflächensprache",
     "en": "Interface language"
+  },
+  "toolbar.magnet": {
+    "de": "Magnet",
+    "en": "Magnet"
+  },
+  "toolbar.magnetOn": {
+    "de": "Magnet an: Fenster der Familie bewegen sich gemeinsam",
+    "en": "Magnet on: family windows move together"
+  },
+  "toolbar.magnetOff": {
+    "de": "Magnet aus: dieses Fenster bewegt sich allein",
+    "en": "Magnet off: this window moves alone"
+  },
+  "toolbar.magnetUnavailable": {
+    "de": "Magnet nicht verfügbar",
+    "en": "Magnet unavailable"
+  },
+  "toolbar.magnetEnabled": {
+    "de": "an",
+    "en": "on"
+  },
+  "toolbar.magnetDisabled": {
+    "de": "aus",
+    "en": "off"
   }
 }
