@@ -5,7 +5,10 @@ import CoreFoundation
 enum FamilySwitchError: Error { case invalidTarget, unavailable, failed, unknown, busy }
 
 final class FamilySwitchClient {
-    static let productIDs = ["kirabridge", "threaddesk", "4allpass", "tollgate", "agent-authority"]
+    /// The five products with a bundled icon in the shared manifest, and the full switch catalog.
+    static let iconProductIDs = ["kirabridge", "threaddesk", "4allpass", "tollgate", "agent-authority"]
+    /// Owner decision 10.12.2026: KirOS is its own family app; the broker accepts it only when registered.
+    static let productIDs = iconProductIDs + ["kiros"]
     // Keep the broker's 30-second native transport window open and allow the
     // CLI a short margin to return its verified receipt.
     static let brokerTimeout: TimeInterval = 30.5

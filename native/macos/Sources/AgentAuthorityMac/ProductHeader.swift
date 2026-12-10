@@ -5,7 +5,7 @@ import AuthorityCore
 final class ProductHeaderView: NSStackView {
     /// The six family products in the fixed order; only the first five are native switch targets.
     static let names = ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority", "KirOS"]
-    static let ids = FamilySwitchClient.productIDs + ["kiros"]
+    static let ids = FamilySwitchClient.productIDs
     private let names = ProductHeaderView.names
     private let ids = ProductHeaderView.ids
     var onOpen: ((String) -> Void)?
