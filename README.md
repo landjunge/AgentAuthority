@@ -52,6 +52,12 @@ Agent Authority reads selected local observations and reports task activity, war
 | Experimental | The local macOS development app displays a dashboard, Authority Graph and evidence inspector. Workflow reports surface missing or conflicting metadata. Live Endpoint Security needs separately approved signing and permissions. |
 | Planned | Independently verified integration and production rollout. The historical research lab provides evidence only for its modeled experiments. |
 
+### Intel macOS source candidate
+
+The [Tauri host](native/macos/tauri/README.md) runs alongside the AppKit source in this tree. Its native Family menu offers KiraBridge, ThreadDesk, 4AllPass, TollGate, Agent Authority and KirOS. KirOS uses the original header icon. Switching requires a registered product and a confirmed broker receipt. An uncertain result locks further switches for that session.
+
+AppKit retains its existing window magnet. Tauri has no magnet yet. The stage and local product have separate identities. The release checks still block product distribution. Native runtime verification remains pending.
+
 ## Downloads
 
 The source preview is **0.3.0a2**. The source ZIP is available above. GitHub currently has no published installer. The Intel macOS bundle described in the development documentation requires its own build and verification.

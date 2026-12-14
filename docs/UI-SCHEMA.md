@@ -1,6 +1,6 @@
 # Agent Authority UI schema
 
-This contract describes the source on the default `master` branch. [Native macOS guide](../native/macos/README.md) covers the AppKit app, and [Product preview](PRODUCT-PREVIEW.md) covers the local report path. Agent Authority displays observations and their provenance. Action approval, budgets and secret release belong to the respective tools.
+This contract covers the AppKit application and the separate Intel Tauri candidate. [Native macOS guide](../native/macos/README.md) covers the AppKit app, and [Product preview](PRODUCT-PREVIEW.md) covers the local report path. Agent Authority displays observations and their provenance. Action approval, budgets and secret release belong to the respective tools.
 
 ## Current surfaces and ownership
 
@@ -28,6 +28,27 @@ to return a verified window-switch receipt. An expired request remains
 unconfirmed without automatic replay.
 
 The [dated AppKit capture](native-macos-20261012/native-dark.png) establishes the visual reference. The later reference revision `0b27b01df5a6f0da19e5ad4424449a8134b26aac` supplies the family shell and control measurements used in ThreadDesk decisions `cd7aae5362cd` and `eb87628ca009`. Its `Controllers.swift`, `FamilyHeader.swift`, `ProductHeader.swift`, `Theme.swift` and `main.swift` match default-branch baseline `628ad1856c770ed9aace552fc9015e5b4280d0bd`. Record the actual tested Git revision and dimensions for future family comparisons. A saved capture establishes behavior only for the recorded scenario and environment.
+
+## Intel Tauri candidate
+
+The Tauri host owns a local webview (1440 × 900 initial, 820 × 620 minimum).
+Its [native Family menu](../native/macos/tauri/src/family_menu.rs) is available
+only to the canonical product. Stage has its own identity and status menu.
+Only the local product feature links the native Test Host. The Swift targets
+for that adapter are separate from the existing AppKit executable.
+
+The [broker catalog](../native/macos/tauri/src/family_broker.rs) supplies the
+menu order and allowed targets. KirOS (`kiros`) follows Agent Authority.
+Its original 128 × 128 RGBA header PNG is embedded at compile time. The
+five-icon manifest remains unchanged. Each selection checks the live caller,
+local window and absence of modal dialogs before sending the native PID.
+A successful receipt must identify the selected product and one visible
+family window with valid bounds. Uncertain outcomes disable further switches
+for the session. No renderer command selects a target.
+
+Window magnet mode below is AppKit-only. The Tauri menu provides a window
+switch without joining the shared frame protocol. Native verification of
+the icon, switching and window behavior remains pending.
 
 ## Verification
 

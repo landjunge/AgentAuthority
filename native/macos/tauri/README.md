@@ -2,7 +2,9 @@
 
 Dieser Kandidat verwendet die gemeinsame Oberfläche für den Graphen, den Inspector und die beiden Showboxen. „Bericht öffnen“ übergibt die Bytes einer ausgewählten JSON-Datei an den lokalen Prozess `AuthorityLocalProjection`. Dieser verwendet die bestehende `AuthorityCore`-Projektion und gibt bei Workflow-Berichten den minimierten Graphen zurück. „Quelle öffnen“ wählt einen Ordner über den macOS-Dialog und liest ihn mit dem gebündelten Python und der bestehenden Engine. Der reguläre Browser-Einstieg verwendet weiterhin den angemeldeten Browserdienst.
 
-## Lokaler Intel-Build
+Der lokale Paketierer `../scripts/build_app.py` übernimmt einen separat gelinkten Produkt-Host nur mit vollständigem Quellcommit und SHA-256. Der Produktlink allein erteilt keine Freigabe. Die bestehenden Prüfungen zur Produktverpackung und Verteilung bleiben aktiv.
+
+## Lokaler Intel-Build der Stage
 
 Im Stammverzeichnis des Repositories ausführen. Für die Verpackung wird die Tauri-CLI benötigt.
 
@@ -76,7 +78,9 @@ Beim regulären Beenden räumt die Anwendung ihre laufenden Hilfsprozesse für B
 
 ## Familienwechsel
 
-Der native Tauri-Host enthält ein Familienmenü mit KiraBridge, ThreadDesk, 4AllPass, TollGate und Agent Authority. Es setzt die reguläre Kennung `de.agentauthority.observer` und die kanonische Installation unter `/Applications/Agent Authority.app` oder `~/Applications/Agent Authority.app` voraus. Beim Klick prüft der Host zusätzlich das eigene registrierte Hauptfenster und offene Systemdialoge. Der KiraBridge-Broker prüft die tatsächliche Registrierung und die lokale Freigabe mit der nativen Prozess-ID erneut.
+Der native Tauri-Host enthält ein Familienmenü mit KiraBridge, ThreadDesk, 4AllPass, TollGate, Agent Authority und KirOS. Es setzt die reguläre Kennung `de.agentauthority.observer` und die kanonische Installation unter `/Applications/Agent Authority.app` oder `~/Applications/Agent Authority.app` voraus. Beim Klick prüft der Host zusätzlich das eigene registrierte Hauptfenster und offene Systemdialoge. Der KiraBridge-Broker prüft die tatsächliche Registrierung und die lokale Freigabe mit der nativen Prozess-ID erneut.
+
+KirOS verwendet das Originalbild `np-appbar-kiros-dark-128.png` aus den AppKit-Header-Ressourcen. Das Menü bettet es beim Kompilieren ein. Der Fenstermagnet bleibt auf AppKit beschränkt.
 
 Wenn der Broker den Fensterwechsel nicht eindeutig bestätigt, meldet das Menü einen unklaren Ausgang. Bis zum Beenden der App bleibt ein weiterer Wechsel gesperrt. Der Testkandidat behält seine eigene Bundle-Kennung. Die Abnahme mit der registrierten Tauri-App und den anderen Familienprogrammen steht noch aus.
 

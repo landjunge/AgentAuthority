@@ -15,7 +15,7 @@ pub(crate) struct Product {
     pub(crate) title: &'static str,
 }
 
-pub(crate) const PRODUCTS: [Product; 5] = [
+pub(crate) const PRODUCTS: [Product; 6] = [
     Product {
         id: "kirabridge",
         title: "KiraBridge",
@@ -35,6 +35,10 @@ pub(crate) const PRODUCTS: [Product; 5] = [
     Product {
         id: "agent-authority",
         title: "Agent Authority",
+    },
+    Product {
+        id: "kiros",
+        title: "KirOS",
     },
 ];
 
@@ -237,6 +241,18 @@ mod tests {
     fn focused() -> Value {
         serde_json::json!({"success":true,"active_product":"threaddesk","visible_family_windows":1,
             "actual_outer_bounds":{"x":-200,"y":20,"width":1358,"height":664}})
+    }
+
+    #[test]
+    fn kiros_requires_its_own_receipt() {
+        assert_eq!(PRODUCTS.iter().filter(|p| p.id == "kiros").count(), 1);
+        assert!(arguments("kiros", 42).is_some());
+        assert!(arguments("KiROS", 42).is_none());
+        let mut reply = focused();
+        let check = |value: &Value| receipt(Some(0), &serde_json::to_vec(value).unwrap(), "kiros");
+        assert_eq!(check(&reply), Outcome::Uncertain);
+        reply["active_product"] = Value::String("kiros".into());
+        assert_eq!(check(&reply), Outcome::Focused);
     }
 
     #[test]

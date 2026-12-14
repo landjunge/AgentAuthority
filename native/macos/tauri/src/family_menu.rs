@@ -2,12 +2,37 @@ use std::sync::Arc;
 
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSWindow};
-use tauri::menu::{MenuItem, Submenu};
+use tauri::image::Image;
+use tauri::menu::{IconMenuItem, MenuItem, Submenu};
 use tauri::{App, AppHandle, Manager};
 
 use crate::native_menu::{append_submenu, prefers_german, text};
 use crate::{family_broker, is_local_renderer, launch_owner, MAIN_WINDOW};
 use family_broker::{Gate, Outcome, PRODUCTS};
+
+// The official 128 px KirOS asset is separate from the five-icon manifest.
+// Decode only these embedded bytes, never a caller-controlled path.
+const KIROS_PNG: &[u8] = include_bytes!(
+    "../../Sources/AgentAuthorityMac/Resources/ProductHeader/np-appbar-kiros-dark-128.png"
+);
+
+fn product_icon(id: &str) -> Option<Image<'static>> {
+    if id != "kiros" {
+        return None;
+    }
+    let mut reader = png::Decoder::new(std::io::Cursor::new(KIROS_PNG))
+        .read_info()
+        .ok()?;
+    let mut rgba = vec![0; 128 * 128 * 4];
+    let frame = reader.next_frame(&mut rgba).ok()?;
+    if (frame.width, frame.height) != (128, 128)
+        || frame.color_type != png::ColorType::Rgba
+        || frame.bit_depth != png::BitDepth::Eight
+    {
+        return None;
+    }
+    Some(Image::new_owned(rgba, frame.width, frame.height))
+}
 
 pub(crate) fn install(app: &App) -> tauri::Result<()> {
     let Some(home) = launch_owner::family_home() else {
@@ -19,11 +44,12 @@ pub(crate) fn install(app: &App) -> tauri::Result<()> {
     let choices = PRODUCTS
         .iter()
         .map(|product| {
-            MenuItem::with_id(
+            IconMenuItem::with_id(
                 app,
                 format!("authority-family-{}", product.id),
                 product.title,
                 true,
+                product_icon(product.id),
                 None::<&str>,
             )
         })
@@ -98,7 +124,7 @@ fn has_unobstructed_window(app: &AppHandle) -> bool {
             .is_none()
 }
 
-fn set_choices(choices: &[MenuItem<tauri::Wry>], enabled: bool) {
+fn set_choices(choices: &[IconMenuItem<tauri::Wry>], enabled: bool) {
     for choice in choices {
         let _ = choice.set_enabled(enabled);
     }
@@ -123,5 +149,17 @@ fn outcome_text(german: bool, outcome: Outcome) -> &'static str {
             "Ausgang des Wechsels unklar",
             "Switch outcome unknown",
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kiros_menu_uses_original_rgba_asset() {
+        let icon = product_icon("kiros").expect("bundled KirOS icon");
+        assert_eq!((icon.width(), icon.height()), (128, 128));
+        assert!(product_icon("unknown").is_none());
     }
 }
