@@ -43,7 +43,11 @@
 <!-- family-discovery-v1 -->
 ## Start here
 
-Try the read-only local preview with example data. It reports agent activity and evidence references; it does not approve actions or handle credentials.
+**See what an AI reports doing and what evidence supports it.**
+
+Think of Agent Authority as an inspection log for AI work. If an agent says a task is done, you can review its report and the evidence referenced there. A report alone is not proof that the work succeeded. Agent Authority observes; it does not run commands, grant access or set budgets.
+
+In the Family, it's meant to connect evidence to the same task and session that the other tools know about. You can try the read-only local preview with example data now. The end-to-end integration is still in development.
 
 [KiraBridge Family overview](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
 
