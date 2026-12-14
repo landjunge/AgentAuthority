@@ -41,7 +41,11 @@
 <!-- family-discovery-v1 -->
 ## Einstieg
 
-Teste die lesende lokale Vorschau mit Beispieldaten. Sie zeigt Agentenaktivitäten und Belegverweise. Sie erteilt keine Freigaben und verwaltet keine Zugangsdaten.
+**Sieh nach, was eine KI getan haben will und welche Belege es dafür gibt.**
+
+Agent Authority ist wie ein Prüfprotokoll für KI-Arbeit. Wenn ein Agent meldet, dass ein Auftrag fertig ist, kannst du seine Meldung und die verlinkten Belege prüfen. Die Meldung allein beweist noch nicht, dass die Arbeit erfolgreich war. Agent Authority beobachtet nur. Es führt keine Befehle aus, erteilt keine Freigaben und entscheidet nicht über Kosten.
+
+In der Family sollen die Belege zum selben Auftrag und zur selben Sitzung gehören, die auch die anderen Tools kennen. Die lokale Vorschau kannst du heute mit Beispieldaten ausprobieren. Der durchgängige Einsatz mit den anderen Tools ist noch in Entwicklung.
 
 [KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
 
