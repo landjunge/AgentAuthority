@@ -38,6 +38,12 @@
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
 <!-- AUTO-DOWNLOADS:END -->
 
+### So startest du
+
+**Für Agent Authority gibt es noch kein fertiges Installationspaket.** Der Download oben enthält den Quellcode. Für KiraBridge oder ThreadDesk musst du hier nichts installieren.
+
+Wenn du selbst eine Auswertung einrichten möchtest, findest du die einzelnen Schritte unter [Installation](#installation).
+
 <p align="center"><strong>Nachvollziehen, was KI-Agenten melden.</strong></p>
 
 ## Nutzen
@@ -68,9 +74,14 @@ Für ein vorhandenes Audit-Ereignis kann der Exporter die `work_id` ausdrücklic
 
 **Wiederholungen prüfen.** Vergleiche in diesem Quellstand zuerst die gemeldete Auftragskennung über mehrere Versuche hinweg und prüfe dann die Belege jedes Versuchs einzeln. Eine übereinstimmende ID allein belegt weder die Zustellung an die vorgesehene Sitzung noch den Abschluss.
 
+<details>
+<summary>Hinweise zu Downloads und Einrichtung</summary>
+
 ## Downloads
 
 Die Quellcode-Vorschau ist **0.3.0a2**. Oben steht das Quellcode-ZIP bereit. Auf GitHub gibt es derzeit keinen veröffentlichten Installer. Für das beschriebene Intel-macOS-Paket gelten die eigenen Build- und Prüfschritte der Entwicklungsdokumentation.
+
+</details>
 
 ## Installation
 

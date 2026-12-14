@@ -38,6 +38,12 @@
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
 <!-- AUTO-DOWNLOADS:END -->
 
+### How to get started
+
+**Agent Authority does not yet have a ready-to-use installer.** The download above contains source code. You can use KiraBridge or ThreadDesk without installing anything here.
+
+To set up your own review, follow the [installation instructions](#installation).
+
 <p align="center"><strong>Understand what your AI agents report.</strong></p>
 
 ## What Agent Authority does
@@ -68,9 +74,14 @@ For an existing audit event, the exporter can pass an explicit `work_id` in the 
 
 **Reviewing a retry.** In this source version, compare the reported work reference across attempts, then inspect each attempt’s evidence separately. A shared ID alone cannot establish that the intended session received or completed the work.
 
+<details>
+<summary>Download and setup details</summary>
+
 ## Downloads
 
 The source preview is **0.3.0a2**. The source ZIP is available above. GitHub currently has no published installer. The Intel macOS bundle described in the development documentation requires its own build and verification.
+
+</details>
 
 ## Installation
 
