@@ -38,6 +38,15 @@
 
 <p align="center"><strong>Nachvollziehen, was KI-Agenten melden.</strong></p>
 
+<!-- family-discovery-v1 -->
+## Einstieg
+
+Teste die lesende lokale Vorschau mit Beispieldaten. Sie zeigt Agentenaktivitäten und Belegverweise. Sie erteilt keine Freigaben und verwaltet keine Zugangsdaten.
+
+[KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+
+**Mitmachen:** [Offene Aufgaben und Fehler ansehen](https://github.com/landjunge/AgentAuthority/issues).
+
 ## Nutzen
 
 Agent Authority liest ausgewählte lokale Beobachtungen und macht gemeldete Aufgabenaktivität, Warnungen und Belegreferenzen prüfbar. Rechte, Aktionen, Zugangsdaten, Budgets und Stopps bleiben bei den zuständigen Werkzeugen und Menschen. Ein gemeldetes Ergebnis wird erst durch unabhängige Belege bestätigt.

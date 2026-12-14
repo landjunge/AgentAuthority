@@ -40,6 +40,15 @@
 
 <p align="center"><strong>Understand what your AI agents report.</strong></p>
 
+<!-- family-discovery-v1 -->
+## Start here
+
+Try the read-only local preview with example data. It reports agent activity and evidence references; it does not approve actions or handle credentials.
+
+[KiraBridge Family overview](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+
+**Contribute:** [See open tasks and report issues](https://github.com/landjunge/AgentAuthority/issues).
+
 ## What Agent Authority does
 
 Agent Authority reads selected local observations and reports task activity, warnings and evidence references for review. It is a read-only observer. Approvals, actions, credentials, budgets and stops stay with the responsible tools and people. An agent's reported result still needs evidence before it can be treated as independently verified.
