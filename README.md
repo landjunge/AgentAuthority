@@ -56,7 +56,9 @@ Agent Authority reads selected local observations and reports task activity, war
 
 The [Tauri host](native/macos/tauri/README.md) runs alongside the AppKit source in this tree. Its native Family menu offers KiraBridge, ThreadDesk, 4AllPass, TollGate, Agent Authority and KirOS. KirOS uses the original header icon. Switching requires a registered product and a confirmed broker receipt. An uncertain result locks further switches for that session.
 
-AppKit retains its existing window magnet. Tauri has no magnet yet. The stage and local product have separate identities. The release checks still block product distribution. Native runtime verification remains pending.
+The [window magnet](docs/UI-SCHEMA.md#magnet-mode-shared-family-window-frame) is shared by AppKit and the Intel Tauri product. Its centered title-bar button is green when enabled (the default). Participating windows overlap at the same outer frame. Switch it off for independent positions, then back on to share the current window’s position and size. The stage and auxiliary windows stay independent.
+
+The stage and local product have separate identities. The release checks still block product distribution. Native runtime verification remains pending.
 
 ## Downloads
 

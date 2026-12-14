@@ -31,7 +31,7 @@ The [dated AppKit capture](native-macos-20261012/native-dark.png) establishes th
 
 ## Intel Tauri candidate
 
-The Tauri host owns a local webview (1440 × 900 initial, 820 × 620 minimum).
+The Tauri host requests a 1440 × 900 webview. Stage keeps an 820 × 620 content minimum. The product uses the outer window limits described below.
 Its [native Family menu](../native/macos/tauri/src/family_menu.rs) is available
 only to the canonical product. Stage has its own identity and status menu.
 Only the local product feature links the native Test Host. The Swift targets
@@ -46,9 +46,9 @@ A successful receipt must identify the selected product and one visible
 family window with valid bounds. Uncertain outcomes disable further switches
 for the session. No renderer command selects a target.
 
-Window magnet mode below is AppKit-only. The Tauri menu provides a window
-switch without joining the shared frame protocol. Native verification of
-the icon, switching and window behavior remains pending.
+The product joins Magnet mode independently of Family menu switching.
+The native switch receipt and the shared geometry state have separate roles.
+Visual acceptance of the icon, switching and window behavior remains pending.
 
 ## Verification
 
@@ -67,11 +67,24 @@ Work plan `7bb627e45ec3`, design `d08b73529010`. `FamilyWindowMagnet.swift` is t
 implementation (protocol in KiraBridge `docs/UI-SCHEMA.md`): shared outer frame in
 `…/KiraBridge Family/Window Magnet/state.json` (v1, AppKit points, origin lower left), flock on
 `state.lock`, atomic replace; join at start with the window's own frame (adopt the shared frame
-when family peers run), publish moves while foreground, follow foreign changes. Agent Authority
-keeps its own larger minimum window (900×640); the shared frame never lowers it. The green
-toolbar toggle (`toolbar.magnet`, centred between the sidebar and the console items) switches it;
-default on. `FamilyMagnetTests` covers the protocol, adoption, toggle and the toolbar item; the
-on-screen window behaviour is accepted by the owner.
+when family peers run), publish moves while foreground, follow foreign changes. The AppKit host keeps its larger 900 × 640 minimum. The Tauri product uses
+the Family minimum of 820 × 640 outer points. Its native toolbar is installed
+on the admitted main window before showing it. A cold start uses a centered
+frame limited to the visible area. A running peer with a valid shared frame
+takes precedence. No peer window is manipulated directly.
+
+The centered button (`toolbar.magnet`) uses the shared template icon and
+localized help and accessibility values. Green indicates enabled (default).
+Disabling clears the shared frame. Re-enabling publishes the clicked window’s
+outer frame, allowing other participants to overlap it. Only a visible, key
+foreground window publishes moves and resizes. Changes arrive through a
+directory watcher. Minimized and full-screen windows skip frame application,
+as do frames outside all connected work areas. An unreadable or unsupported
+state disables the control. Stage and auxiliary windows remain independent.
+
+[Isolated tests](../native/macos/tauri/tests/test_window_magnet.py) exercise
+the shared Swift controller with synthetic windows. The native toolbar, actual
+screen overlap and Tauri linkage still require separate product acceptance.
 
 ## Showbox tabs in the side columns
 

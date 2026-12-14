@@ -80,9 +80,15 @@ Beim regulären Beenden räumt die Anwendung ihre laufenden Hilfsprozesse für B
 
 Der native Tauri-Host enthält ein Familienmenü mit KiraBridge, ThreadDesk, 4AllPass, TollGate, Agent Authority und KirOS. Es setzt die reguläre Kennung `de.agentauthority.observer` und die kanonische Installation unter `/Applications/Agent Authority.app` oder `~/Applications/Agent Authority.app` voraus. Beim Klick prüft der Host zusätzlich das eigene registrierte Hauptfenster und offene Systemdialoge. Der KiraBridge-Broker prüft die tatsächliche Registrierung und die lokale Freigabe mit der nativen Prozess-ID erneut.
 
-KirOS verwendet das Originalbild `np-appbar-kiros-dark-128.png` aus den AppKit-Header-Ressourcen. Das Menü bettet es beim Kompilieren ein. Der Fenstermagnet bleibt auf AppKit beschränkt.
+KirOS verwendet das Originalbild `np-appbar-kiros-dark-128.png` aus den AppKit-Header-Ressourcen. Das Menü bettet es beim Kompilieren ein. Der Fenstermagnet ist im lokalen Produkt an das Hauptfenster gebunden.
 
 Wenn der Broker den Fensterwechsel nicht eindeutig bestätigt, meldet das Menü einen unklaren Ausgang. Bis zum Beenden der App bleibt ein weiterer Wechsel gesperrt. Der Testkandidat behält seine eigene Bundle-Kennung. Die Abnahme mit der registrierten Tauri-App und den anderen Familienprogrammen steht noch aus.
+
+## Fenstermagnet
+
+Vor dem ersten Anzeigen setzt der native Host den zentrierten Magnetknopf in die Titelleiste. Das Fenster übernimmt bei laufenden Familienprogrammen deren gemeinsamen Außenrahmen. Ohne laufende Partner beginnt es zentriert im nutzbaren Bildschirmbereich. Nur das aktive Hauptfenster veröffentlicht Bewegungen und Größenänderungen. Grün bedeutet eingeschaltet. Ein Klick trennt die Fenster, der nächste legt sie auf den Rahmen des angeklickten Fensters. Der Zustand wird über dasselbe Swift-Modul wie in AppKit gespeichert. Ein unlesbarer oder unbekannter Zustand deaktiviert den Knopf und bleibt erhalten.
+
+Stage, TestHost und Dialoge nehmen nicht teil. Es gibt keinen neuen WebView-Befehl. Die isolierten Tests laufen auf macOS über `python3.12 -IB -m unittest discover -s native/macos/tauri/tests -p test_window_magnet.py` aus dem Projektstamm. Sie verwenden ein temporäres Familienverzeichnis und simulierte Fenster.
 
 ## Persönliche Showboxen beim Wechsel übernehmen
 

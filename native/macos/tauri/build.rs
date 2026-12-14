@@ -93,7 +93,20 @@ fn build_native_swift_modules(role: HostRole) {
             );
             println!("cargo:rustc-link-lib=static=authority_stage_access");
         }
-        HostRole::LocalProductTestHost => link_product_test_host(&output, target),
+        HostRole::LocalProductTestHost => {
+            link_product_test_host(&output, target);
+            compile_swift_library(
+                target,
+                &output,
+                "AuthorityWindowMagnet",
+                "authority_window_magnet",
+                &[
+                    "../Sources/AgentAuthorityMac/FamilyWindowMagnet.swift",
+                    "AuthorityWindowMagnet.swift",
+                ],
+            );
+            println!("cargo:rustc-link-lib=static=authority_window_magnet");
+        }
     }
     println!("cargo:rustc-link-search=native={}", output.display());
     println!(

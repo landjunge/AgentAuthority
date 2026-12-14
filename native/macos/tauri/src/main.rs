@@ -1,5 +1,7 @@
 mod child_processes;
 mod family_broker;
+#[cfg(feature = "local-product-testhost")]
+mod family_magnet;
 mod family_menu;
 mod folder_engine;
 mod launch_owner;
@@ -157,12 +159,21 @@ fn main() {
                 app.handle().exit(0);
                 return Ok(());
             }
-            WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()))
-                .title("Agent Authority")
-                .inner_size(1440.0, 900.0)
-                .min_inner_size(820.0, 620.0)
-                .on_navigation(is_local_renderer)
-                .build()?;
+            let builder =
+                WebviewWindowBuilder::new(app, MAIN_WINDOW, WebviewUrl::App("index.html".into()))
+                    .title("Agent Authority")
+                    .inner_size(1440.0, 900.0)
+                    .on_navigation(is_local_renderer);
+            #[cfg(not(feature = "local-product-testhost"))]
+            builder.min_inner_size(820.0, 620.0).build()?;
+            #[cfg(feature = "local-product-testhost")]
+            {
+                // Assemble the native title bar and join before the first visible frame.
+                let window = builder.visible(false).build()?;
+                family_magnet::install(&window)?;
+                window.show()?;
+                window.set_focus()?;
+            }
             if family_menu::install(app).is_err() {
                 eprintln!("Agent Authority family menu is unavailable");
             }
