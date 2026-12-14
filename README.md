@@ -64,6 +64,8 @@ The stage and local product have separate identities. The release checks still b
 
 For an existing audit event, the exporter can pass an explicit `work_id` in the binding to `project_bridge_task`. In [workflow reports](docs/WORKFLOW-OBSERVATIONS.md), `workflow-inspect` shows this reported reference separately from the evidence ID and attempt. Only `tw-` followed by exactly 32 lowercase hexadecimal digits is valid. Older records remain readable. A name match never supplies a reference. The reference grants no rights and triggers no action.
 
+**Reviewing a retry.** In this source version, compare the reported work reference across attempts, then inspect each attempt’s evidence separately. A shared ID alone cannot establish that the intended session received or completed the work.
+
 ## Downloads
 
 The source preview is **0.3.0a2**. The source ZIP is available above. GitHub currently has no published installer. The Intel macOS bundle described in the development documentation requires its own build and verification.
