@@ -51,6 +51,8 @@ In der Family sollen die Belege zum selben Auftrag und zur selben Sitzung gehör
 
 **Mitmachen:** [Offene Aufgaben und Fehler ansehen](https://github.com/landjunge/AgentAuthority/issues).
 
+**Erste Aufgaben zum Mitmachen:** [Ersten Beispielbericht erzeugen](https://github.com/landjunge/AgentAuthority/issues/75) · [Vorschau und Entwicklungsbuild unterscheiden](https://github.com/landjunge/AgentAuthority/issues/76).
+
 ## Nutzen
 
 Agent Authority liest ausgewählte lokale Beobachtungen und macht gemeldete Aufgabenaktivität, Warnungen und Belegreferenzen prüfbar. Rechte, Aktionen, Zugangsdaten, Budgets und Stopps bleiben bei den zuständigen Werkzeugen und Menschen. Ein gemeldetes Ergebnis wird erst durch unabhängige Belege bestätigt.
