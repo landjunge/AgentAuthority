@@ -143,6 +143,7 @@ public enum DemoData {
 }
 
 public enum ReportProjection {
+    public static let maximumInputBytes = 8 * 1024 * 1024
     private static let findingCodes:Set<String>=["workflow_revision_stale","workflow_revision_mismatch","workflow_revision_unknown","workflow_return_binding_unknown","workflow_return_binding_mismatch","workflow_result_artifact_missing","workflow_control_point_missing","workflow_stop_order_unknown","workflow_dispatch_after_stop"]
     private static func safeReference(_ value:Any?)->String? {
         guard let text=value as? String,text.range(of:"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$",options:.regularExpression) != nil else{return nil}
@@ -186,7 +187,7 @@ public enum ReportProjection {
         return result
     }
     public static func decode(_ data: Data) throws -> GraphDocument {
-        guard data.count<=8*1024*1024 else { throw ModelError.inputTooLarge }
+        guard data.count <= maximumInputBytes else { throw ModelError.inputTooLarge }
         guard let envelope=try JSONSerialization.jsonObject(with:data) as? [String:Any] else {throw ModelError.invalidReport}
         var raw=envelope
         var workflowEvents:[[String:Any]]=[]
