@@ -1,5 +1,6 @@
 import Foundation
 import CoreFoundation
+import CryptoKit
 
 public enum NodeKind: String, Codable, CaseIterable {
     case agent, identity, authority, delegation, process, action, evidence, task, entry, cluster
@@ -149,6 +150,22 @@ public enum ReportProjection {
         guard let text=value as? String,text.range(of:"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}$",options:.regularExpression) != nil else{return nil}
         return text
     }
+    // Check the exporter's entry key for consistency only. A matching digest grants no trust.
+    private static func reportedWorkID(_ value: Any?, event: [String: Any],
+                                       source: [String: Any], entry: [String: Any]) -> String? {
+        guard let workID = value as? String, workID.utf8.count == 35,
+              workID.range(of: "^tw-[0-9a-f]{32}$", options: .regularExpression) != nil,
+              source["kind"] as? String == "workflow-jsonl",
+              let sourceID = safeReference(source["source_id"]), event["source_id"] as? String == sourceID,
+              event["source_tool"] as? String == "kirabridge",
+              event["assertion_basis"] as? String == "producer_report_only",
+              event["file_sha256"] as? String == entry["file_sha256"] as? String,
+              let eventID = safeReference(event["event_id"]),
+              let key = try? JSONSerialization.data(withJSONObject: ["kirabridge", sourceID, eventID])
+        else { return nil }
+        let digest = SHA256.hash(data: key).prefix(16).map { String(format: "%02x", $0) }.joined()
+        return entry["entry_id"] as? String == "wf-" + digest ? workID : nil
+    }
     private static func findingWarnings(_ value:Any?)throws->[[String:Any]] {
         guard let value=value else{return []}
         guard let analysis=value as? [String:Any],analysis["schema_version"] as? String == "agent-authority-workflow-findings-v1",
@@ -233,6 +250,10 @@ public enum ReportProjection {
         for event in workflowEvents {
             guard let id=event["entry_id"] as? String,let index=doc.nodes.firstIndex(where:{$0.id==id}),
                   let binding=event["binding"] as? [String:Any] else {continue}
+            if let workID = reportedWorkID(binding["work_id"], event: event, source: source, entry: entries[index]),
+               workflowEvents.filter({ $0["entry_id"] as? String == id }).count == 1 {
+                doc.nodes[index].facts.append(Fact("workflow.work_id", workID))
+            }
             let allowed:Set<String>=["project_id","workflow_id","thread_id","handoff_id","handoff_revision","source_revision","source_ref","source_hash","request_hash","task_id","original_task_id","bridge_task_id","run_id","attempt_id","parent_task_id","subtask_id","return_id","recipient_id","session_id","principal_ref","operator_scope","actor_claim","consumer_id","binding_event_id","control_ref","gate_event_id","task_revision","artifact_ref","dispatch_seq","barrier_seq","reserved_microusd","spent_microusd","available_microusd","cost_kind","stop_state","reported_status"]
             let priority=["project_id","workflow_id","original_task_id","bridge_task_id","task_id","handoff_id","handoff_revision","source_revision","source_ref","source_hash","run_id","attempt_id","session_id","principal_ref","operator_scope","request_hash"]
             let present=binding.keys.filter{allowed.contains($0)}

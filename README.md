@@ -60,6 +60,10 @@ The [window magnet](docs/UI-SCHEMA.md#magnet-mode-shared-family-window-frame) is
 
 The stage and local product have separate identities. The release checks still block product distribution. Native runtime verification remains pending.
 
+### KiraBridge work references
+
+For an existing audit event, the exporter can pass an explicit `work_id` in the binding to `project_bridge_task`. In [workflow reports](docs/WORKFLOW-OBSERVATIONS.md), `workflow-inspect` shows this reported reference separately from the evidence ID and attempt. Only `tw-` followed by exactly 32 lowercase hexadecimal digits is valid. Older records remain readable. A name match never supplies a reference. The reference grants no rights and triggers no action.
+
 ## Downloads
 
 The source preview is **0.3.0a2**. The source ZIP is available above. GitHub currently has no published installer. The Intel macOS bundle described in the development documentation requires its own build and verification.

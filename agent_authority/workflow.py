@@ -45,6 +45,7 @@ MAX_RECORDS = 10_000
 MAX_RECORD_BYTES = 4096
 REFERENCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}\Z")
 HASH = re.compile(r"[0-9a-f]{64}\Z")
+WORK_ID = re.compile(r"tw-[0-9a-f]{32}")
 BINDINGS = frozenset(
     {
         "project_id",
@@ -262,6 +263,12 @@ def project_record(
         except ValueError as exc:
             raise ReadIssue("workflow_invalid_metadata") from exc
     binding: dict[str, str | int] = {}
+    # A reported reference only, never a cross-producer task or attempt key.
+    if schema == EVENT_SCHEMA and source_tool == "kirabridge" and "work_id" in record:
+        work_id = record["work_id"]
+        if not isinstance(work_id, str) or not WORK_ID.fullmatch(work_id):
+            raise ReadIssue("workflow_invalid_metadata")
+        binding["work_id"] = work_id
     for key in BINDINGS:
         if key in record:
             binding[key] = _reference(record[key])
@@ -594,7 +601,7 @@ def project_bridge_task(
         "ordinal": _integer(ordinal),
         "event_type": event_type,
     }
-    for key in BINDINGS | INTEGERS | HASH_FIELDS | ENUMS.keys():
+    for key in BINDINGS | INTEGERS | HASH_FIELDS | ENUMS.keys() | {"work_id"}:
         if key in binding:
             result[key] = binding[key]
     result["bridge_task_id"] = task["id"]

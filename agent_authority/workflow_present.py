@@ -67,6 +67,8 @@ def _finding_lines(report: dict[str, Any]) -> list[str]:
 
 def _event_rows(event: dict[str, Any]) -> list[tuple[str, str | int]]:
     rows = list(event["binding"].items())
+    if "work_id" in event["binding"]:
+        rows.insert(0, ("entry_id", event["entry_id"]))
     update = event.get("update_evidence")
     if update is not None:
         rows.extend(

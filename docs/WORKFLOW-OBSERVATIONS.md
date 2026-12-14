@@ -3,6 +3,21 @@
 18.10.2026 · AA-C01, begrenzter AA-D01/AA-R01-Anschluss · Auftrag
 `seven-tools-build-20261018-1833` · Ausgang `edd40b959fc898edc06e790fe3672e748d7dbb2c`.
 
+## KiraBridge-Auftragsbezug / KiraBridge work reference
+
+Nur bei `agent-authority-workflow-event-v1` mit `source_tool=kirabridge` übernimmt
+der Leser ein optionales `work_id` auf oberster Ebene in `events[].binding.work_id`.
+Der Exporthelfer nimmt es ausschließlich aus `binding`. Ungültige Werte führen
+zu `workflow_invalid_metadata` für das betroffene Ereignis. Fremde Quellen und
+Altformat `1` liefern keinen Auftragsbezug. Signierte Originale bleiben unverändert.
+
+Only a KiraBridge v1 workflow event can supply the top-level `work_id`
+(`tw-[0-9a-f]{32}`, full match). Pass it explicitly in the export helper's
+`binding`. Invalid values exclude that record and mark the read incomplete.
+Other producers and legacy schema `1` cannot supply it. The report exposes
+`events[].binding.work_id` as a producer claim only. It never changes the
+entry key, task grouping, attempt, verification or signed input.
+
 ## Deutsch
 
 Agent Authority beobachtet ausgewählte, bereits vorhandene Meldungen. Es führt

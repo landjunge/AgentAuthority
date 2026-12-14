@@ -1315,6 +1315,10 @@
     "de": "task_id (gemeldet)",
     "en": "task_id (reported)"
   },
+  "workflow.work_id": {
+    "de": "KiraBridge-Auftrag (gemeldet)",
+    "en": "KiraBridge work ID (reported)"
+  },
   "workflow.attempt_id": {
     "de": "attempt_id (gemeldet)",
     "en": "attempt_id (reported)"

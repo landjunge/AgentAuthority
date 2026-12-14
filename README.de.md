@@ -58,6 +58,10 @@ AppKit und das Intel-Tauri-Produkt verwenden denselben [Fenstermagneten](docs/UI
 
 Stage und lokales Produkt haben getrennte Kennungen. Die Freigabeprüfungen sperren weiterhin die Produktverteilung. Die native Laufzeitprüfung steht aus.
 
+### KiraBridge-Auftragsbezug
+
+Für ein vorhandenes Audit-Ereignis kann der Exporter die `work_id` ausdrücklich im Parameter `binding` an `project_bridge_task` übergeben. Im [Workflow-Bericht](docs/WORKFLOW-OBSERVATIONS.md) zeigt `workflow-inspect` diesen gemeldeten Bezug getrennt von Beleg-ID und Versuch. Gültig ist nur `tw-` gefolgt von genau 32 Hexziffern (0–9, a–f). Alte Belege bleiben lesbar. Gleiche Namen erzeugen keine Zuordnung. Der Bezug erteilt keine Rechte und löst keine Aktion aus.
+
 ## Downloads
 
 Die Quellcode-Vorschau ist **0.3.0a2**. Oben steht das Quellcode-ZIP bereit. Auf GitHub gibt es derzeit keinen veröffentlichten Installer. Für das beschriebene Intel-macOS-Paket gelten die eigenen Build- und Prüfschritte der Entwicklungsdokumentation.
