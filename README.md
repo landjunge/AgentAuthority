@@ -58,6 +58,8 @@ The [Tauri host](native/macos/tauri/README.md) runs alongside the AppKit source 
 
 The [window magnet](docs/UI-SCHEMA.md#magnet-mode-shared-family-window-frame) is shared by AppKit and the Intel Tauri product. Its centered title-bar button is green when enabled (the default). Participating windows overlap at the same outer frame. Switch it off for independent positions, then back on to share the current window’s position and size. The stage and auxiliary windows stay independent.
 
+Inspect an extracted Intel bundle on macOS with `python3 native/macos/tauri/verify_intel.py "/path/to/Agent Authority.app"`. The command reads the main executable and embedded Mach-O files without launching them. Each JSON entry includes the relative path, architectures and SHA-256. A successful scan shows that the detected binaries support x86_64. Bundle completeness, signing and release approval require separate checks.
+
 The stage and local product have separate identities. The release checks still block product distribution. Native runtime verification remains pending.
 
 ### KiraBridge work references

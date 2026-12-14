@@ -58,6 +58,8 @@ Der [Tauri-Host](native/macos/tauri/README.md) ergänzt die bestehende AppKit-Va
 
 AppKit und das Intel-Tauri-Produkt verwenden denselben [Fenstermagneten](docs/UI-SCHEMA.md#magnet-mode-shared-family-window-frame). Der grüne Knopf in der Mitte der Titelleiste zeigt den aktiven Standardzustand. Die teilnehmenden Fenster liegen mit demselben Außenrahmen übereinander. Ausschalten erlaubt getrennte Positionen. Beim Einschalten übernimmt die Familie Position und Größe des angeklickten Fensters. Stage und Hilfsfenster bleiben unabhängig.
 
+Prüfe ein entpacktes Intel-Paket unter macOS mit `python3 native/macos/tauri/verify_intel.py "/Pfad/zu/Agent Authority.app"`. Der Befehl liest das Hauptprogramm und eingebettete Mach-O-Dateien, ohne sie zu starten. Jeder JSON-Eintrag enthält den relativen Pfad, die Architekturen und die SHA-256-Prüfsumme. Ein erfolgreicher Lauf belegt die x86_64-Unterstützung der erkannten Programme und Bibliotheken. Vollständigkeit, Signatur und Freigabe sind separat zu prüfen.
+
 Stage und lokales Produkt haben getrennte Kennungen. Die Freigabeprüfungen sperren weiterhin die Produktverteilung. Die native Laufzeitprüfung steht aus.
 
 ### KiraBridge-Auftragsbezug
