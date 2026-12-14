@@ -53,6 +53,8 @@ In the Family, it's meant to connect evidence to the same task and session that 
 
 **Contribute:** [See open tasks and report issues](https://github.com/landjunge/AgentAuthority/issues).
 
+**Good first issues:** [Generate the first sample report](https://github.com/landjunge/AgentAuthority/issues/75) · [Distinguish source preview and development build](https://github.com/landjunge/AgentAuthority/issues/76).
+
 ## What Agent Authority does
 
 Agent Authority reads selected local observations and reports task activity, warnings and evidence references for review. It is a read-only observer. Approvals, actions, credentials, budgets and stops stay with the responsible tools and people. An agent's reported result still needs evidence before it can be treated as independently verified.
