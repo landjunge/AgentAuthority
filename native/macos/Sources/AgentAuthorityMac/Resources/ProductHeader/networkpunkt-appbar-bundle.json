@@ -14,7 +14,8 @@
     "np-appbar-agent-authority-dark-256.png",
     "np-appbar-kirabridge-dark-256.png",
     "np-appbar-threaddesk-dark-256.png",
-    "np-appbar-tollgate-dark-256.png"
+    "np-appbar-tollgate-dark-256.png",
+    "np-appbar-kiros-dark-256.png"
   ],
   "sourceOfTruth": "ThreadDesk; pinned local copies only",
   "integrationStatus": "shared renderer and catalog-ID openTarget hook; native host acceptance separate",

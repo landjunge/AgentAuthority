@@ -6,12 +6,20 @@ final class ProductHeaderView: NSStackView {
     /// The six family products in the fixed order; only the first five are native switch targets.
     static let names = ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority", "KirOS"]
     static let ids = FamilySwitchClient.productIDs
+    static let targetSize: CGFloat = 44
+    static let targetSpacing: CGFloat = 4
+    var requiredWidth: CGFloat { CGFloat(ids.count) * Self.targetSize + CGFloat(ids.count - 1) * Self.targetSpacing }
+    var nameRowWidth: CGFloat { CGFloat(ids.count) * 110 + CGFloat(ids.count - 1) * Self.targetSpacing }
     private let names = ProductHeaderView.names
     private let ids = ProductHeaderView.ids
     var onOpen: ((String) -> Void)?
     var onDetail: ((String) -> Void)?
 
     private var buttons: [ProductIconButton] = []
+    private var nameButtons: [FamilyNameButton] = []
+    private let activeProductID = "agent-authority"
+    private func accent(for id: String) -> NSColor { id == "kiros" ? Palette.green : (id == "agent-authority" ? Palette.brand : Palette.muted) }
+    let nameRow = NSStackView()
     private var observer: NSObjectProtocol?
     private var statusObserver: NSObjectProtocol?
     private var expiry: Timer?
@@ -19,9 +27,10 @@ final class ProductHeaderView: NSStackView {
     private var connectionState = "unknown"
     init() {
         super.init(frame:.zero)
-        orientation = .horizontal; alignment = .centerY; spacing = 4
+        orientation = .horizontal; alignment = .centerY; spacing = Self.targetSpacing
         wantsLayer = true; layer?.backgroundColor = NSColor.clear.cgColor
         edgeInsets = NSEdgeInsets(top:0,left:0,bottom:0,right:0)
+        nameRow.orientation = .horizontal; nameRow.distribution = .fillEqually; nameRow.spacing = Self.targetSpacing
         let assets = ProductHeaderAssetManifest.load()?.files ?? []
         for index in ids.indices {
             let button = ProductIconButton(title:"",target:self,action:#selector(openProduct(_:)))
@@ -32,15 +41,20 @@ final class ProductHeaderView: NSStackView {
                 button.crop = NSRect(x:asset.viewport[0], y:asset.viewport[1], width:asset.viewport[2], height:asset.viewport[3])
                 button.original = NSImage(contentsOf:url); button.original?.size = NSSize(width:256,height:256)
             }
-            if ids[index] == "kiros", let url = productHeaderResourceURL("np-appbar-kiros-dark-128", extension: "png") {
-                // Original KirOS pixels, unchanged; the crop is the frame box of the shared README header icon
-                // (frame_box_256 [27,32,202,192], drawn at 1.19129 with offset -24.485) mapped to 256-pt source space.
-                button.crop = NSRect(x:43.2, y:47.4, width:169.6, height:161.2)
+            if ids[index] == "kiros", let url = productHeaderResourceURL("np-appbar-kiros-dark-256", extension: "png") {
+                button.crop = NSRect(x: 0, y: 0, width: 256, height: 256)
                 button.original = NSImage(contentsOf:url); button.original?.size = NSSize(width:256,height:256)
             }
             button.translatesAutoresizingMaskIntoConstraints = false
-            NSLayoutConstraint.activate([button.widthAnchor.constraint(equalToConstant:44),button.heightAnchor.constraint(equalToConstant:44)])
+            NSLayoutConstraint.activate([button.widthAnchor.constraint(equalToConstant:Self.targetSize),button.heightAnchor.constraint(equalToConstant:Self.targetSize)])
             addArrangedSubview(button); buttons.append(button)
+            let name = FamilyNameButton(title: names[index], target: self, action: #selector(openProduct(_:)))
+            name.tag = index; name.isBordered = false; name.font = .systemFont(ofSize: 12, weight: .medium)
+            name.focusRingType = .none; name.cell?.lineBreakMode = .byTruncatingTail
+            name.heightAnchor.constraint(equalToConstant: 25).isActive = true
+            name.identifier = NSUserInterfaceItemIdentifier("name." + ids[index])
+            name.setAccessibilityLabel(names[index])
+            nameRow.addArrangedSubview(name); nameButtons.append(name)
         }
         localize()
         statusObserver = NotificationCenter.default.addObserver(forName:Notification.Name("AgentAuthorityCollectorStatus"),object:nil,queue:.main){[weak self] note in
@@ -63,14 +77,56 @@ final class ProductHeaderView: NSStackView {
             let status = L(state == "confirmed" ? "family.collectorConfirmed" : state == "error" ? "family.collectorError" : "family.unknown")
             let text = names[index] + " · " + status + " · " + (version.map {L("family.version", ["version":$0])} ?? L("family.versionUnknown"))
             buttons[index].toolTip = text; buttons[index].setAccessibilityLabel(text); buttons[index].needsDisplay = true
+            nameButtons[index].toolTip = text; nameButtons[index].setAccessibilityHelp(text)
+            let active = ids[index] == activeProductID
+            nameButtons[index].selectedBorder = active ? accent(for: ids[index]) : nil
+            nameButtons[index].setAccessibilityValue(active ? L("family.selected") : nil)
         }
         setAccessibilityLabel(L("family.products"))
+        nameRow.setAccessibilityLabel(L("family.products"))
     }
 
     @objc private func openProduct(_ button:NSButton) {
         guard ids.indices.contains(button.tag) else { return }
+        if ids[button.tag] == activeProductID { return }
         onOpen?(ids[button.tag])
     }
+}
+
+/// Same compact, hand-drawn family name button used by the KiraBridge header.
+final class FamilyNameButton: NSButton {
+    var selectedBorder: NSColor? { didSet { needsDisplay = true } }
+    private var hovering = false
+    private var hoverArea: NSTrackingArea?
+    private static let normal = Palette.adaptive("25282e", "dce1e8")
+    private static let hover = Palette.adaptive("353940", "c3cad4")
+    private static let outline = Palette.adaptive("808996", "687381")
+    private static let focus = Palette.adaptive("edf0f4", "174ea6")
+
+    override func draw(_ dirtyRect: NSRect) {
+        let bezel = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
+        let fill = isEnabled && (hovering || cell?.isHighlighted == true) ? Self.hover : Self.normal
+        (isEnabled ? fill : fill.withAlphaComponent(0.45)).setFill()
+        bezel.fill()
+        (selectedBorder ?? (isEnabled ? Self.outline : Self.outline.withAlphaComponent(0.45))).setStroke()
+        bezel.stroke()
+        super.draw(dirtyRect)
+        if isEnabled && window?.firstResponder === self {
+            Self.focus.setStroke()
+            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 4, yRadius: 4)
+            ring.lineWidth = 2; ring.stroke()
+        }
+    }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .inVisibleRect, .activeInKeyWindow], owner: self, userInfo: nil)
+        addTrackingArea(area); hoverArea = area
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true; needsDisplay = true }
+    override func mouseExited(with event: NSEvent) { hovering = false; needsDisplay = true }
+    override func becomeFirstResponder() -> Bool { needsDisplay = true; return super.becomeFirstResponder() }
+    override func resignFirstResponder() -> Bool { needsDisplay = true; return super.resignFirstResponder() }
 }
 
 private final class ProductIconButton: NSButton {

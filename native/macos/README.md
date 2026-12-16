@@ -30,6 +30,15 @@ The default build is **ad-hoc signed for local development**. It is not notarize
 and cannot activate an Endpoint Security collector. Privacy grants are tied to
 the executing signed component; rebuilding can require renewed user consent.
 
+## Per-app files
+
+Agent Authority uses `~/Documents/KiraBridge Family/Agent Authority/` as the
+starting folder for opening observation sources and reports and for saving report
+exports. Its private app data directory is
+`~/Library/Application Support/KiraBridge Family/Agent Authority/`.
+Family-wide coordination state such as Window Magnet remains under its separate
+shared `KiraBridge Family/Window Magnet/` directory.
+
 ## Using real input
 
 Choose a folder of `agent-authority-observation-v1` JSON files and its source ID.

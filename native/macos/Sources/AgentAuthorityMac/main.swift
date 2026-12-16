@@ -14,10 +14,11 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
     var observer:NSObjectProtocol?
     var windowMagnet:FamilyWindowMagnet?;weak var magnetButton:NSButton?
     func applicationDidFinishLaunching(_ notification:Notification){
-        // Only an identical installed executable is a duplicate; historical review bundles stay independent.
+        try? AgentAuthorityPaths.prepare()
+        // Use the earliest live owner of the product across installation paths.
         if Bundle.main.bundleURL.pathExtension == "app", Bundle.main.bundleIdentifier == "de.agentauthority.observer",
            let existing = (NSRunningApplication.runningApplications(withBundleIdentifier:"de.agentauthority.observer") + [.current])
-               .filter({ $0.executableURL?.resolvingSymlinksInPath() == Bundle.main.executableURL?.resolvingSymlinksInPath() })
+               .filter({ !$0.isTerminated && $0.bundleIdentifier == Bundle.main.bundleIdentifier })
                .min(by: {
                    let left = $0.launchDate ?? .distantFuture, right = $1.launchDate ?? .distantFuture
                    return left == right ? $0.processIdentifier < $1.processIdentifier : left < right
@@ -114,7 +115,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         case "nav.settings":item.image=NSImage(systemSymbolName:"gearshape",accessibilityDescription:item.label);item.action=#selector(settings)
         default:return nil};return item}
     func navigate(_ key:String){if key=="host"{showHost();return};if key=="settings"{settings();return};state.page=key;split.refresh()}
-    @objc func openSource(){let panel=NSOpenPanel();panel.title=L("source.title");panel.canChooseDirectories=true;panel.canChooseFiles=false;guard panel.runModal() == .OK,let url=panel.url else{return}
+    @objc func openSource(){let panel=NSOpenPanel();panel.title=L("source.title");panel.directoryURL=AgentAuthorityPaths.workingDirectory;panel.canChooseDirectories=true;panel.canChooseFiles=false;guard panel.runModal() == .OK,let url=panel.url else{return}
         let alert=NSAlert();alert.messageText=L("source.identifier");alert.informativeText=L("source.identifierHint");let field=NSTextField(string:state.sourceID);field.frame=NSRect(x:0,y:0,width:340,height:24);alert.accessoryView=field;alert.addButton(withTitle:L("source.confirm"));alert.addButton(withTitle:L("button.cancel"));guard alert.runModal() == .alertFirstButtonReturn else{return};state.inputURL=url;state.sourceID=field.stringValue;refreshSource()
     }
     @objc func refreshSource(){guard let url=state.inputURL else{openSource();return};split.main.busy=true
@@ -123,8 +124,8 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
             case .failure(let error):let key:String;switch error{case BridgeError.noRuntime:key="source.noRuntime";case BridgeError.cancelled:key="source.cancelled";case BridgeError.limit:key="source.timeout";case ModelError.invalidReport:key="source.invalid";default:key="source.failed"};showError(key)}
         }
     }
-    @objc func openReport(){let p=NSOpenPanel();p.canChooseDirectories=false;p.allowedContentTypes=[.json];p.title=L("button.report");guard p.runModal() == .OK,let url=p.url else{return};do{state.document=try ReportProjection.decode(readBoundedReport(url));state.selected=state.document.nodes.first?.id ?? "";state.graphMode=0;state.inputURL=nil;split.main.build();split.refresh();split.main.updateGraph(fit:true)}catch{showError("source.invalid")}}
-    @objc func exportReport(){let p=NSSavePanel();p.nameFieldStringValue="AgentAuthority-Evidence.json";p.title=L("export.title");guard p.runModal() == .OK,let url=p.url else{return};do{let data:Data;if let raw=state.document.reportJSON{data=Data(raw.utf8)}else{let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys];data=try encoder.encode(state.document)};try data.write(to:url,options:.atomic)}catch{showError("export.error")}}
+    @objc func openReport(){let p=NSOpenPanel();p.directoryURL=AgentAuthorityPaths.workingDirectory;p.canChooseDirectories=false;p.allowedContentTypes=[.json];p.title=L("button.report");guard p.runModal() == .OK,let url=p.url else{return};do{state.document=try ReportProjection.decode(readBoundedReport(url));state.selected=state.document.nodes.first?.id ?? "";state.graphMode=0;state.inputURL=nil;split.main.build();split.refresh();split.main.updateGraph(fit:true)}catch{showError("source.invalid")}}
+    @objc func exportReport(){let p=NSSavePanel();p.directoryURL=AgentAuthorityPaths.workingDirectory;p.nameFieldStringValue="AgentAuthority-Evidence.json";p.title=L("export.title");guard p.runModal() == .OK,let url=p.url else{return};do{let data:Data;if let raw=state.document.reportJSON{data=Data(raw.utf8)}else{let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys];data=try encoder.encode(state.document)};try data.write(to:url,options:.atomic)}catch{showError("export.error")}}
     @objc func loadDemo(){state.document=DemoData.make();state.selected="agent-001";state.query="";state.filter=0;state.graphMode=2;state.inputURL=nil;state.expandedGroups=[];split.main.build();split.refresh();split.main.updateGraph(fit:true)}
     @objc func cancelRead(){bridge.cancel()}
     func syncMagnetButton(){guard let button=magnetButton else{return};let enabled=windowMagnet?.state?.enabled ?? false

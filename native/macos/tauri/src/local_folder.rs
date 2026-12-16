@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSModalResponseCancel, NSModalResponseOK, NSOpenPanel, NSWindow};
-use objc2_foundation::{NSLocale, NSString};
+use objc2_foundation::{NSLocale, NSString, NSURL};
 use serde_json::Value;
 use tauri::{Manager, State, WebviewWindow};
 
@@ -182,6 +182,16 @@ fn show_folder_sheet(
     // Tauri owns this live window. The pointer is borrowed only on the main thread.
     let native_window = unsafe { pointer.cast::<NSWindow>().as_ref() }.ok_or(FAILED)?;
     let panel = NSOpenPanel::openPanel(main_thread);
+    // Only suggest a location. The sheet still requires explicit selection.
+    if let Ok(documents) = window.path().document_dir() {
+        let work = documents.join("KiraBridge Family/Agent Authority");
+        if work.symlink_metadata().is_ok_and(|meta| meta.is_dir()) {
+            if let Some(path) = work.to_str() {
+                let url = NSURL::fileURLWithPath_isDirectory(&NSString::from_str(path), true);
+                panel.setDirectoryURL(Some(&url));
+            }
+        }
+    }
     panel.setCanChooseDirectories(true);
     panel.setCanChooseFiles(false);
     panel.setAllowsMultipleSelection(false);
