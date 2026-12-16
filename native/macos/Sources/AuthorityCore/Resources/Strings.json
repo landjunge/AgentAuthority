@@ -1519,6 +1519,10 @@
     "de": "Meldungen verglichen",
     "en": "Reports compared"
   },
+  "family.selected": {
+    "de": "Ausgewählt",
+    "en": "Selected"
+  },
   "family.products": {
     "de": "Produkte",
     "en": "Products"
