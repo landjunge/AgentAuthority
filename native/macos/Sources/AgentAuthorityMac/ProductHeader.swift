@@ -3,7 +3,7 @@ import AuthorityCore
 
 /// UI metadata only. No collector, process or transport state is inferred.
 final class ProductHeaderView: NSStackView {
-    /// The six family products in the fixed order; only the first five are native switch targets.
+    /// The six family products in the fixed order; all six are switch targets.
     static let names = ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority", "KirOS"]
     static let ids = FamilySwitchClient.productIDs
     static let targetSize: CGFloat = 44
@@ -108,9 +108,18 @@ final class FamilyNameButton: NSButton {
         let fill = isEnabled && (hovering || cell?.isHighlighted == true) ? Self.hover : Self.normal
         (isEnabled ? fill : fill.withAlphaComponent(0.45)).setFill()
         bezel.fill()
+        if let selectedBorder {
+            selectedBorder.withAlphaComponent(0.18).setFill()
+            bezel.fill()
+            bezel.lineWidth = 2
+        }
         (selectedBorder ?? (isEnabled ? Self.outline : Self.outline.withAlphaComponent(0.45))).setStroke()
         bezel.stroke()
-        super.draw(dirtyRect)
+        if image != nil, let cell {
+            cell.draw(withFrame: bounds.insetBy(dx: 8, dy: 0), in: self)
+        } else {
+            super.draw(dirtyRect)
+        }
         if isEnabled && window?.firstResponder === self {
             Self.focus.setStroke()
             let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 2), xRadius: 4, yRadius: 4)

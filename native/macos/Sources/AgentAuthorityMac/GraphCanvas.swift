@@ -87,7 +87,10 @@ final class GraphCanvas:NSView {
             let from=NSPoint(x:a.maxX,y:a.midY),to=NSPoint(x:b.minX,y:b.midY)
             let path=NSBezierPath();path.move(to:from);path.curve(to:to,controlPoint1:NSPoint(x:(from.x+to.x)/2,y:from.y),controlPoint2:NSPoint(x:(from.x+to.x)/2,y:to.y))
             let verified=e.status == .verified || e.status == .observed
-            (verified ? Palette.green:Palette.muted).withAlphaComponent(0.55).setStroke();path.lineWidth=selected==e.from||selected==e.to ? 1.8:1
+            let linked = selected == e.from || selected == e.to
+            let tint = nodeByID[e.from]?.identityTint ?? nodeByID[e.to]?.identityTint ?? (verified ? Palette.green : Palette.muted)
+            tint.withAlphaComponent(linked ? 1 : 0.6).setStroke()
+            path.lineWidth = linked ? 2.2 : 1
             if !verified{path.setLineDash([4,4],count:2,phase:0)};path.stroke()
             let arrow=NSBezierPath();arrow.move(to:NSPoint(x:to.x-5,y:to.y-3));arrow.line(to:to);arrow.line(to:NSPoint(x:to.x-5,y:to.y+3));arrow.stroke()
             if scale>1.05 && (selected==e.from || selected==e.to) && abs(to.x-from.x)>55 {drawText(L("relation."+e.relation),in:NSRect(x:min(from.x,to.x),y:min(from.y,to.y)-15,width:abs(to.x-from.x),height:13),font:.systemFont(ofSize:9),color:Palette.muted)}
@@ -97,7 +100,7 @@ final class GraphCanvas:NSView {
             let status=n.kind == .agent ? chainStatus[n.id] ?? n.status:n.status
             let path=NSBezierPath(roundedRect:r,xRadius:6,yRadius:6)
             (n.id==selected ? Palette.accent.withAlphaComponent(0.14):Palette.surface).setFill();path.fill()
-            (n.id==selected ? Palette.accent:Palette.border).setStroke();path.lineWidth=n.id==selected ? 1.5:1;path.stroke()
+            (n.identityTint ?? (n.id == selected ? Palette.accent : Palette.border)).setStroke();path.lineWidth=n.id==selected ? 2.5:1;path.stroke()
             Palette.status(status).setFill();NSBezierPath(ovalIn:NSRect(x:r.minX+9,y:r.minY+11,width:5,height:5)).fill()
             drawText(n.title,in:NSRect(x:r.minX+20,y:r.minY+7,width:card.width-27,height:17),font:.systemFont(ofSize:12,weight:.medium),color:.labelColor)
             if scale>=0.65 {drawText(L("statusShort."+status.rawValue),in:NSRect(x:r.minX+10,y:r.minY+23,width:card.width-18,height:11),font:.systemFont(ofSize:10),color:Palette.status(status))}
