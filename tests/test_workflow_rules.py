@@ -371,3 +371,59 @@ def test_gate_after_dispatch_or_ambiguous_ordinal_cannot_be_a_prior_checkpoint()
         control(2, "dispatch.attempted", dispatch_seq=2, gate_event_id="e-1"),
     )
     assert "workflow_control_point_missing" in codes(result)
+
+
+@pytest.mark.parametrize("field", ["session_id", "thread_id", "attempt_id"])
+@pytest.mark.parametrize("explicit", [True, False])
+def test_return_preserves_scope_declared_by_handoff(field: str, explicit: bool):
+    basis = claim(1, "handoff.bound", **{field: "expected"})
+    link = {"binding_event_id": "e-1"} if explicit else {}
+
+    def check(**values: str):
+        result = claim(2, "return.received", artifact_ref="a", **link, **values)
+        return analysis(basis, result)
+
+    for values, expected in [
+        ({field: "other"}, "workflow_return_binding_mismatch"),
+        ({}, "workflow_return_binding_unknown"),
+    ]:
+        findings = check(**values)["findings"]
+        assert [(item["code"], item["fields"]) for item in findings] == [(expected, [field])]
+    matched = check(**{field: "expected"})
+    assert not codes(matched)
+    assert not matched["source_authenticated"] and not matched["task_completion_proven"]
+
+
+@pytest.mark.parametrize("missing", [0, 1, 2, None])
+def test_missing_position_prevents_implicit_return_join(tmp_path: Path, missing: int | None):
+    lines = []
+    position = 0
+    for i, kind in enumerate(("handoff.bound", "task.started", "return.received")):
+        record = {
+            "schema_version": EVENT_SCHEMA,
+            "source_tool": "threaddesk",
+            "source_id": "synthetic-aa",
+            "event_id": f"e-{i}",
+            "event_type": kind,
+            "project_id": "p",
+            "workflow_id": "w",
+            "task_id": "t",
+            "run_id": "r",
+            "recipient_id": "recipient",
+            "handoff_id": "h",
+            "handoff_revision": 1,
+            "artifact_ref": "a",
+        }
+        if i != missing:
+            position += 1
+            record["ordinal"] = position
+        lines.append(json.dumps(record))
+    (tmp_path / "segment.jsonl").write_text("\n".join(lines) + "\n")
+    report = build_workflow_report(read_workflow(tmp_path, "synthetic-aa", "threaddesk"))
+    assert report["read"]["workflow_evidence_complete"] is (missing is None)
+    warnings = [item for item in report["warnings"] if item["code"] == "workflow_order_unknown"]
+    if missing is None:
+        assert not warnings and not codes(report["analysis"])
+    else:
+        assert [item["entry_id"] for item in warnings] == [report["events"][missing]["entry_id"]]
+        assert "workflow_return_binding_unknown" in codes(report["analysis"])
