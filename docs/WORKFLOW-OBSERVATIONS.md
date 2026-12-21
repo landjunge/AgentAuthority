@@ -148,6 +148,11 @@ begrenzten Snapshot sichern. Rückgabe-/Quelle-/Handoff-Revisionen bleiben getre
   und kopiert keine historischen Logs. Nach vorgelagertem Löschen bleibt der
   unbeobachtete Zeitraum unbekannt. Keine wachsende neue Cache-/Reportdatenbank;
   Aufbewahrung ausdrücklich gespeicherter Berichte entscheidet der Betreiber.
+- Jede fehlende Produzentenposition ergibt eine Warnung zum betroffenen
+  Ereignis und verhindert implizite Zuordnungen im gewählten Ausschnitt.
+  Bindet die Übergabe Sitzung, Thread oder Versuch, muss die Rückgabe diese
+  Felder wiederholen. Fehlende Angaben bleiben unbekannt, abweichende Angaben
+  ergeben einen Widerspruch. Übereinstimmung belegt keine Identität.
 - `complete_selected_read` bedeutet nur, dass die ausgewählten begrenzten Dateien
   gelesen wurden. `workflow_evidence_complete` prüft zusätzliche strukturelle
   Hinweise im ausgewählten Ausschnitt; es ist keine Vollständigkeit sämtlicher
