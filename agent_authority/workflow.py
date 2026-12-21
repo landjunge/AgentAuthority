@@ -473,7 +473,17 @@ def build_workflow_report(read: WorkflowRead, limit: int = 20) -> dict[str, Any]
                     "classification": "missing_evidence",
                 }
             )
-    if not ordinals:
+    # A contiguous numbered subset says nothing about unnumbered events.
+    for claim in read.claims:
+        if claim.producer_ordinal is None:
+            warnings.append(
+                {
+                    "code": "workflow_order_unknown",
+                    "entry_id": claim.entry_id,
+                    "classification": "missing_evidence",
+                }
+            )
+    if not read.claims:
         warnings.append(
             {
                 "code": "workflow_order_unknown",
@@ -481,7 +491,7 @@ def build_workflow_report(read: WorkflowRead, limit: int = 20) -> dict[str, Any]
                 "classification": "missing_evidence",
             }
         )
-    else:
+    if ordinals:
         numbers = sorted(ordinals)
         if numbers[0] > 1 or any(right != left + 1 for left, right in pairwise(numbers)):
             warnings.append(
