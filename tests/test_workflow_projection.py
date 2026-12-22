@@ -276,3 +276,58 @@ def test_six_tool_source_matrix_and_actual_legacy_types_are_claims_only(
     value = build_workflow_report(read_workflow(tmp_path, "local-run", tool))
     assert value["events"][0]["event_type"] == event_type
     assert not value["rights_granted"] and value["identity"] == "UNBEKANNT"
+
+
+def test_explicit_bridge_work_is_a_reported_reference_only(tmp_path: Path):
+    work = "tw-" + "0123456789abcdef" * 2
+    task = {"id": "bridge-1", "state": "completed", "name": work, "args": {"work_id": work}}
+    binding = {"attempt_id": "attempt-1", "work_id": work}
+    exported = project_bridge_task(
+        task, binding, source_id="local-run", event_id="audit-1", ordinal=1, source_hash="a" * 64
+    )
+    old = project_bridge_task(task, {}, source_id="local-run", event_id="audit-2", ordinal=2)
+    assert "work_id" not in old
+    path = write(tmp_path, [exported, old, event(3, schema_version="1", work_id=work)])
+    before = path.read_bytes()
+    value = report(tmp_path)
+    claim, same_name, legacy = value["events"]
+    assert claim["event_id"] == "audit-1" and claim["entry_id"].startswith("wf-")
+    assert claim["binding"]["bridge_task_id"] == "bridge-1"
+    assert claim["binding"]["attempt_id"] == "attempt-1"
+    assert claim["binding"]["work_id"] == work
+    assert claim["binding"]["source_hash"] == "a" * 64
+    assert "work_id" not in same_name["binding"] and "work_id" not in legacy["binding"]
+    assert not claim["identity_authenticated"] and not claim["effect_verified"]
+    assert not value["rights_granted"] and not value["task_completion_proven"]
+    for output in (render_workflow_text(value), render_workflow_html(value)):
+        assert all(field in output for field in (claim["entry_id"], "attempt-1", work))
+    assert path.read_bytes() == before and "work_id" not in task
+    write(tmp_path, [dict(exported, work_id="tw-" + "0" * 32)], "segment-2.jsonl")
+    conflict = report(tmp_path)
+    assert all(item["event_id"] != "audit-1" for item in conflict["events"])
+    assert any(w["code"] == "workflow_duplicate_conflict" for w in conflict["warnings"])
+
+
+def test_foreign_work_id_is_ignored(tmp_path: Path):
+    write(tmp_path, [event(source_tool="threaddesk", work_id="tw-" + "a" * 32)])
+    value = build_workflow_report(read_workflow(tmp_path, "local-run", "threaddesk"))
+    assert "work_id" not in value["events"][0]["binding"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [None, 42, [], "tw-" + "A" * 32, "tw-" + "a" * 31, "tw-" + "a" * 32 + "\n", "tw-" + "a" * 33],
+)
+def test_invalid_work_id_is_rejected_at_source_and_import(tmp_path: Path, bad: Any):
+    with pytest.raises(ReadIssue, match="workflow_invalid_metadata"):
+        project_bridge_task(
+            {"id": "bridge-1", "state": "accepted"},
+            {"work_id": bad},
+            source_id="local-run",
+            event_id="audit-1",
+            ordinal=1,
+        )
+    write(tmp_path, [event(work_id=bad), event(2)])
+    value = report(tmp_path)
+    assert [item["event_id"] for item in value["events"]] == ["event-2"]
+    assert not value["read"]["complete_selected_read"]
