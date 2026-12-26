@@ -13,6 +13,10 @@ enum ShowboxPanelConfig {
     static let files: [String: String] = [
         "panel.html": "text/html", "panel.js": "text/javascript",
         "showbox.mjs": "text/javascript", "showbox.css": "text/css",
+        "showbox-family.mjs": "text/javascript", "showbox-family.css": "text/css",
+        "showbox-demos.mjs": "text/javascript", "showbox-ablaeufe.mjs": "text/javascript",
+        "showbox-drahtgitter.mjs": "text/javascript", "showbox-gefechte.mjs": "text/javascript",
+        "family-news.json": "application/json", "hilfe-agent-authority.json": "application/json",
     ]
     static let sides = ["links", "rechts"]
 
@@ -39,7 +43,7 @@ enum ShowboxPanelConfig {
     static func contentSecurityPolicy(base: URL) -> String {
         let origin = "\(base.scheme ?? "https")://\(base.host ?? "")" + (base.port.map { ":\($0)" } ?? "")
         return "default-src 'none'; script-src \(scheme):; style-src \(scheme): 'unsafe-inline'; "
-            + "img-src \(scheme): blob: data: \(origin); media-src blob: \(origin); connect-src \(origin); "
+            + "img-src \(scheme): blob: data: \(origin); media-src blob: \(origin); connect-src \(scheme): \(origin); "
             + "base-uri 'none'; form-action 'none'"
     }
 }
