@@ -12,6 +12,7 @@ if ((seite === "links" || seite === "rechts") && base) {
   mountFamilyShowbox(document.getElementById("host"), {
     app: "agent-authority", locale, baseUrl: base, pointing: false, weather: false,
     helpUrl: "hilfe-agent-authority.json",
-    mountProgram: container => mountShowbox(container, { app: "agent-authority", seite, baseUrl: base, locale }),
+    mountProgram: (container, programOpen) =>
+      mountShowbox(container, { app: "agent-authority", seite, baseUrl: base, locale, canSync: programOpen }),
   });
 }

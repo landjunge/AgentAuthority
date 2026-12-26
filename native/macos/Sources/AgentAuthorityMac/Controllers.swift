@@ -336,7 +336,7 @@ final class MainSplitController:NSSplitViewController {
         main.didNavigate={ [weak self] in self?.inspector.reload() }
         main.select={ [weak self] id in self?.select(id) };inspector.select={ [weak self] id in self?.select(id) }
     }
-    func select(_ id:String){if !state.document.trace(state.chainAnchor).contains(id){if state.graphMode==0{main.recordNavigation()};state.chainAnchor=id};state.selected=id;main.selectedUpdated();if state.graphMode==0{main.updateGraph(fit:false)};inspector.reload()}
+    func select(_ id:String){if !state.document.trace(state.chainAnchor).contains(id){if state.graphMode==0{main.recordNavigation()};state.chainAnchor=id};state.selected=id;main.selectedUpdated();if state.graphMode==0{main.updateGraph(fit:false)};inspector.reload();(splitViewItems.last?.viewController as? SideTabsController)?.showRegular()}
     func refresh(){sidebar.reload();main.updateContent();inspector.reload()}
     func localize(){sidebar.reload();main.build();inspector.reload()}
     func adaptToFamilyWidth(_ width:CGFloat) {

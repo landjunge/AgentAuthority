@@ -1,5 +1,6 @@
 import AppKit
 import AuthorityCore
+import UniformTypeIdentifiers
 import WebKit
 
 /// Showbox tabs for the two side columns (family design #811, work plan 7bb627e45ec3, design
@@ -37,6 +38,13 @@ enum ShowboxPanelConfig {
                                  URLQueryItem(name: "base", value: base.absoluteString),
                                  URLQueryItem(name: "lang", value: language == "en" ? "en" : "de")]
         return components.url
+    }
+
+    /// The only links the panel hands to the default browser: Family sources on GitHub.
+    static func isFamilySource(_ url: URL?) -> Bool {
+        guard let url, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        return parts.scheme == "https" && parts.host == "github.com" && parts.port == nil
+            && parts.user == nil && parts.password == nil && parts.path.hasPrefix("/landjunge/")
     }
 
     /// The page may talk to the feed origin only; everything else stays inside its own scheme.
@@ -86,8 +94,9 @@ func showboxResourceDirectory() -> URL? {
 
 /// One loaded player. Creating the view loads the page, `unload()` destroys it again (stops polling).
 @MainActor
-final class ShowboxPanelView: NSView, WKNavigationDelegate {
+final class ShowboxPanelView: NSView, WKNavigationDelegate, WKUIDelegate {
     private(set) var webView: WKWebView?
+    var openSource: (URL) -> Void = { NSWorkspace.shared.open($0) }
     let side: String
     init(side: String) { self.side = side; super.init(frame: .zero) }
     required init?(coder: NSCoder) { fatalError() }
@@ -101,6 +110,7 @@ final class ShowboxPanelView: NSView, WKNavigationDelegate {
                                           forURLScheme: ShowboxPanelConfig.scheme)
         let view = WKWebView(frame: bounds, configuration: configuration)
         view.navigationDelegate = self
+        view.uiDelegate = self
         view.setValue(false, forKey: "drawsBackground")
         view.autoresizingMask = [.width, .height]
         addSubview(view); webView = view
@@ -112,10 +122,22 @@ final class ShowboxPanelView: NSView, WKNavigationDelegate {
     }
 
     /// The page may only stay inside its own scheme; links and redirects are refused.
+    /// A click on a news source opens in the default browser instead.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                              decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let url = action.request.url
+        if action.targetFrame == nil, action.navigationType == .linkActivated,
+           let url, ShowboxPanelConfig.isFamilySource(url) { openSource(url) }
         decisionHandler(url?.scheme == ShowboxPanelConfig.scheme && url?.host == ShowboxPanelConfig.host ? .allow : .cancel)
+    }
+
+    /// The panel's only file field takes the user's own MP3.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        guard frame.isMainFrame, let window else { completionHandler(nil); return }
+        let dialog = NSOpenPanel()
+        dialog.allowedContentTypes = [.mp3]
+        dialog.beginSheetModal(for: window) { answer in completionHandler(answer == .OK ? dialog.urls : nil) }
     }
 }
 
@@ -180,6 +202,13 @@ final class SideTabsController: NSViewController {
 
     @objc private func tabChanged() {
         defaults.set(tabs.selectedSegment == 1 ? "showbox" : "main", forKey: tabKey)
+        sync()
+    }
+
+    /// A new selection shows its details, even while the Showbox covers them.
+    func showRegular() {
+        guard showboxSelected else { return }
+        defaults.set("main", forKey: tabKey)
         sync()
     }
 

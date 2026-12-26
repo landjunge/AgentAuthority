@@ -85,6 +85,16 @@ final class ShowboxTabsTests: XCTestCase {
         XCTAssertTrue(left.tabRowVisible, "the other side is unaffected")
     }
 
+    func testANewSelectionBringsTheDetailsInFrontOfTheShowbox() {
+        let store = defaults(), right = controller("rechts", store, base: feed)
+        store.set("showbox", forKey: "showbox.rechts.tab"); right.sync()
+        XCTAssertTrue(right.regular.view.isHidden)
+        right.showRegular()
+        XCTAssertFalse(right.regular.view.isHidden)
+        XCTAssertFalse(right.player.isLoaded)
+        XCTAssertTrue(right.tabRowVisible)
+    }
+
     func testWithoutAFeedAddressNoTabsAppear() {
         let store = defaults()
         store.set("showbox", forKey: "showbox.links.tab")

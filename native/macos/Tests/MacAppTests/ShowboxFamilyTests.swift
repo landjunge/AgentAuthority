@@ -34,5 +34,21 @@ final class ShowboxFamilyTests: XCTestCase {
         XCTAssertEqual(result[0] as? Bool, true, "page state: \(result)")
         XCTAssertEqual(result[1] as? Int, 14)
         XCTAssertGreaterThan(result[2] as? Int ?? 0, 0)
+
+        var opened: [URL] = []
+        view.openSource = { opened.append($0) }
+        web.configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        _ = try await web.callAsyncJavaScript("document.querySelector('.sf-news a').click();", contentWorld: .page)
+        for _ in 0..<100 where opened.isEmpty { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertEqual(opened.first?.host, "github.com")
+        XCTAssertEqual(web.url?.scheme, ShowboxPanelConfig.scheme, "the panel stays on its own page")
+    }
+
+    func testOnlyFamilySourcesOnGitHubLeaveThePanel() {
+        XCTAssertTrue(ShowboxPanelConfig.isFamilySource(URL(string: "https://github.com/landjunge/AgentAuthority/pull/80")))
+        for refused in ["http://github.com/landjunge/x", "https://github.com/other/x", "https://u@github.com/landjunge/x",
+                        "https://github.com.example.org/landjunge/x", "file:///landjunge/x"] {
+            XCTAssertFalse(ShowboxPanelConfig.isFamilySource(URL(string: refused)), refused)
+        }
     }
 }
