@@ -12,22 +12,26 @@ final class ShowboxFamilyTests: XCTestCase {
         view.load(base: try XCTUnwrap(URL(string: "https://example.invalid/showbox/")), language: "de")
         let web = try XCTUnwrap(view.webView)
         defer { view.unload() }
+        // A slow runner needs longer than a fixed pause until the private page is there.
+        for _ in 0..<300 where web.isLoading || web.url?.scheme != ShowboxPanelConfig.scheme {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
         let script = """
         const wait = ms => new Promise(r => setTimeout(r, ms));
-        for (let i = 0; i < 50 && !document.querySelector('[data-sf-tab=help]'); i++) await wait(100);
+        for (let i = 0; i < 200 && !document.querySelector('[data-sf-tab=help]'); i++) await wait(100);
+        if (!document.querySelector('[data-sf-tab=help]')) return [location.href, document.readyState, document.body.innerHTML.slice(0, 300)];
         document.querySelector('[data-sf-tab=films]').click();
         const canvas = !!document.querySelector('.sf-stage canvas');
         document.querySelector('[data-sf-tab=help]').click();
-        for (let i = 0; i < 50 && !document.querySelector('.sf-list button'); i++) await wait(100);
+        for (let i = 0; i < 200 && !document.querySelector('.sf-list button'); i++) await wait(100);
         const help = document.querySelectorAll('.sf-list button').length;
         document.querySelector('[data-sf-tab=news]').click();
-        for (let i = 0; i < 50 && !document.querySelector('.sf-news a'); i++) await wait(100);
+        for (let i = 0; i < 200 && !document.querySelector('.sf-news a'); i++) await wait(100);
         return [canvas, help, document.querySelectorAll('.sf-news a').length];
         """
-        try await Task.sleep(nanoseconds: 1_500_000_000)
         let value = try await web.callAsyncJavaScript(script, contentWorld: .page) as? [Any]
         let result = try XCTUnwrap(value)
-        XCTAssertEqual(result[0] as? Bool, true)
+        XCTAssertEqual(result[0] as? Bool, true, "page state: \(result)")
         XCTAssertEqual(result[1] as? Int, 14)
         XCTAssertGreaterThan(result[2] as? Int ?? 0, 0)
     }
