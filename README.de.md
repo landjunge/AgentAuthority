@@ -19,6 +19,23 @@
   <a href="https://github.com/landjunge/KirOS/blob/main/README.de.md" title="KirOS"><img src="assets/readme/normalized/KirOS-small.svg" alt="KirOS" width="48" height="48"></a>
 </p>
 
+<!-- README-MEDIA:START -->
+## Einblicke
+
+Echte macOS-Aufnahmen vom 26. Dezember 2026. Ein Klick öffnet das Original in voller Größe. Die Bilder werden bei UI-Updates ersetzt.
+
+_macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter Iststand._
+
+<p align="center">
+  <a href="assets/readme/media/agentauthority-01-overview.png" title="Übersicht"><img src="assets/readme/media/agentauthority-01-overview.png" alt="Übersicht" width="220"></a>
+  <a href="assets/readme/media/agentauthority-02-actions.png" title="Aktionen"><img src="assets/readme/media/agentauthority-02-actions.png" alt="Aktionen" width="220"></a>
+  <a href="assets/readme/media/agentauthority-03-evidence.png" title="Nachweise"><img src="assets/readme/media/agentauthority-03-evidence.png" alt="Nachweise" width="220"></a>
+  <a href="assets/readme/media/agentauthority-04-graph.png" title="Graph"><img src="assets/readme/media/agentauthority-04-graph.png" alt="Graph" width="220"></a>
+</p>
+
+<!-- README-MEDIA:END -->
+
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/design/wordmarks/AgentAuthority-dark.svg"><img src="assets/design/wordmarks/AgentAuthority-light.svg" alt="Agent Authority" width="352"></picture></p>
 
 <!-- AUTO-DOWNLOADS:START -->
