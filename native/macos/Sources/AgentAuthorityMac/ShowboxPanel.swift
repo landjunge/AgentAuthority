@@ -14,7 +14,7 @@ enum ShowboxPanelConfig {
     static let files: [String: String] = [
         "panel.html": "text/html", "panel.js": "text/javascript",
         "showbox.mjs": "text/javascript", "showbox.css": "text/css",
-        "showbox-family.mjs": "text/javascript", "showbox-family.css": "text/css",
+        "family-story.mjs": "text/javascript", "showbox-family.mjs": "text/javascript", "showbox-family.css": "text/css",
         "showbox-demos.mjs": "text/javascript", "showbox-ablaeufe.mjs": "text/javascript",
         "showbox-drahtgitter.mjs": "text/javascript", "showbox-gefechte.mjs": "text/javascript",
         "family-news.json": "application/json", "hilfe-agent-authority.json": "application/json",
@@ -51,7 +51,7 @@ enum ShowboxPanelConfig {
     static func contentSecurityPolicy(base: URL) -> String {
         let origin = "\(base.scheme ?? "https")://\(base.host ?? "")" + (base.port.map { ":\($0)" } ?? "")
         return "default-src 'none'; script-src \(scheme):; style-src \(scheme): 'unsafe-inline'; "
-            + "img-src \(scheme): blob: data: \(origin); media-src blob: \(origin); connect-src \(scheme): \(origin); "
+            + "img-src \(scheme): blob: data: \(origin); media-src blob: \(origin); connect-src https://raw.githubusercontent.com/landjunge/KirasShowbox/main/stories/agent-authority/ \(scheme): \(origin); "
             + "base-uri 'none'; form-action 'none'"
     }
 }
@@ -106,6 +106,9 @@ final class ShowboxPanelView: NSView, WKNavigationDelegate, WKUIDelegate {
     func load(base: URL, language: String, directory: URL? = showboxResourceDirectory()) {
         guard webView == nil, let url = ShowboxPanelConfig.panelURL(side: side, base: base, language: language) else { return }
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addScriptMessageHandler(StoryChapter("agent-authority") { message in
+            message.webView?.url == url && message.frameInfo.request.url == url
+        }, contentWorld: .page, name: "storyChapter")
         configuration.setURLSchemeHandler(ShowboxSchemeHandler(directory: directory, base: base),
                                           forURLScheme: ShowboxPanelConfig.scheme)
         let view = WKWebView(frame: bounds, configuration: configuration)
@@ -165,7 +168,7 @@ final class SideTabsController: NSViewController {
     private var enabledKey: String { "showbox.\(side).enabled" }
     private var tabKey: String { "showbox.\(side).tab" }
     var isEnabled: Bool { base != nil && defaults.object(forKey: enabledKey) as? Bool != false }
-    var showboxSelected: Bool { isEnabled && defaults.string(forKey: tabKey) == "showbox" }
+    var showboxSelected: Bool { isEnabled && (defaults.string(forKey: tabKey) ?? "showbox") == "showbox" }
     var tabRowVisible: Bool { !tabs.isHidden }
     var player: ShowboxPanelView { panel }
     private var columnVisible = true
@@ -226,4 +229,49 @@ final class SideTabsController: NSViewController {
     }
 
     deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+}
+
+// A panel can only read its own continuation and mark the next chapter.
+// No URLs, file names, user content or app launches are accepted from JavaScript.
+@MainActor
+private final class StoryChapter: NSObject, WKScriptMessageHandlerWithReply {
+    let product: String
+    let owns: (WKScriptMessage) -> Bool
+    init(_ product: String, owns: @escaping (WKScriptMessage) -> Bool) {
+        self.product = product
+        self.owns = owns
+    }
+
+    func userContentController(_ controller: WKUserContentController,
+                               didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        let routes = ["kirabridge":"threaddesk", "threaddesk":"kiros", "kiros":"tollgate",
+                      "tollgate":"4allpass", "4allpass":"agent-authority", "agent-authority":"blockdesign"]
+        guard message.frameInfo.isMainFrame, owns(message),
+              let target = routes[product], let op = message.body as? String else {
+            replyHandler(false, nil)
+            return
+        }
+        let base = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/KirasShowbox")
+        do {
+            if op == "complete" {
+                try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+                try Data(UUID().uuidString.utf8).write(to: base.appendingPathComponent(target), options: .atomic)
+                replyHandler(true, nil)
+                return
+            }
+            if op == "read" {
+                let file = try FileHandle(forReadingFrom: base.appendingPathComponent(product))
+                defer { try? file.close() }
+                let data = try file.read(upToCount: 37) ?? Data()
+                if let token = String(data: data, encoding: .utf8), token.count <= 36,
+                   !token.isEmpty, token.allSatisfy({ $0.isHexDigit || $0 == "-" }) {
+                    replyHandler(token, nil)
+                    return
+                }
+            }
+        } catch { /* No pending chapter or local storage unavailable. */ }
+        replyHandler(false, nil)
+    }
 }

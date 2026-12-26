@@ -6,6 +6,45 @@ import XCTest
 /// The bundled family program loads in a real WebView from the private scheme, including its data files.
 @MainActor
 final class ShowboxFamilyTests: XCTestCase {
+    func testChapterSynchronizesTwoIndependentWebViews() async throws {
+        let left = ShowboxPanelView(side: "links")
+        let right = ShowboxPanelView(side: "rechts")
+        let window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 604, height: 720),
+                             styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false)
+        window.title = "Showbox · Paarprüfung"
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.orderFront(nil)
+        defer { left.unload(); right.unload(); window.close() }
+        for view in [left,right] {
+            window.contentView?.addSubview(view)
+            view.frame = NSRect(x: view === left ? 0 : 312, y: 0, width: 292, height: 720)
+            view.load(base: try XCTUnwrap(URL(string: "https://example.invalid/")), language: "de")
+        }
+        let a = try XCTUnwrap(left.webView)
+        let b = try XCTUnwrap(right.webView)
+        for web in [a,b] {
+            for _ in 0..<120 where web.isLoading || web.url?.scheme != ShowboxPanelConfig.scheme {
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
+            _ = try await web.callAsyncJavaScript("""
+              for(let i=0;i<100 && !document.querySelector('.fs-story');i++) await new Promise(r=>setTimeout(r,100));
+              document.querySelector('[data-sf-tab=story]').click();return true;
+              """, contentWorld: .page)
+        }
+        try await Task.sleep(nanoseconds: 900_000_000)
+        _ = try await b.evaluateJavaScript("""
+            document.querySelector('[aria-label="Stopp"]').click();
+            document.querySelector('[aria-label="Nächste Frage"]').click();true
+            """)
+        try await Task.sleep(nanoseconds: 800_000_000)
+        for web in [a,b] {
+            let state = try await web.evaluateJavaScript("document.querySelector('.fs-title').textContent+' '+document.querySelector('.fs-status').textContent+' hidden='+document.hidden+' rects='+document.querySelector('.fs-story').getClientRects().length+' tab='+document.querySelector('[data-sf-tab=story]').ariaSelected+' width='+innerWidth") as? String
+            XCTAssertTrue(state?.contains("2 / 5 Pause") == true, state ?? "missing")
+            XCTAssertFalse(state?.contains("Solo") == true)
+        }
+    }
+
     func testPanelRunsFilmsAndReadsItsBundledHelp() async throws {
         let view = ShowboxPanelView(side: "links")
         view.frame = NSRect(x: 0, y: 0, width: 300, height: 600)

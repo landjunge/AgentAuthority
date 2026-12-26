@@ -10,7 +10,7 @@ if ((seite === "links" || seite === "rechts") && base) {
   const locale = query.get("lang") === "en" ? "en" : "de";
   // The page is its own WebView: it cannot see the app's controls, and its CSP allows no other origin.
   mountFamilyShowbox(document.getElementById("host"), {
-    app: "agent-authority", locale, baseUrl: base, pointing: false, weather: false,
+    app: "agent-authority", side: seite, locale, baseUrl: base, pointing: false, weather: false,
     helpUrl: "hilfe-agent-authority.json",
     mountProgram: (container, programOpen) =>
       mountShowbox(container, { app: "agent-authority", seite, baseUrl: base, locale, canSync: programOpen }),
