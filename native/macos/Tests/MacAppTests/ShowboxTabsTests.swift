@@ -34,7 +34,7 @@ final class ShowboxTabsTests: XCTestCase {
         XCTAssertEqual(url?.host, "panel")
         XCTAssertTrue(url?.absoluteString.contains("seite=rechts") == true && url?.absoluteString.contains("lang=en") == true)
         let policy = ShowboxPanelConfig.contentSecurityPolicy(base: feed)
-        XCTAssertTrue(policy.contains("connect-src https://example.test;") && policy.contains("default-src 'none'"))
+        XCTAssertTrue(policy.contains("connect-src aa-showbox: https://example.test;") && policy.contains("default-src 'none'"))
     }
 
     func testSchemeHandlerServesOnlyTheFixedBundledFiles() throws {
