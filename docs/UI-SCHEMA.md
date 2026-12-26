@@ -62,6 +62,14 @@ python3.12 native/macos/scripts/check_sources.py
 
 The [native visual regression runner](../native/macos/scripts/check_ui_regressions.py) accepts an isolated candidate executable and output directory. The [verification guide](../native/macos/README.md#verification) documents invocation and the distinction between synthetic UI checks and privileged collector qualification. [Recorded fixture evidence](evidence/seven-tools-20261018/native-captures.json)
 
+## Native Family header
+
+The 28-point wordmark and its 11-point version share a left edge. The second line
+uses the running bundle's `CFBundleShortVersionString` with a v prefix. It stays
+hidden when metadata is missing. The magnet alone occupies the centered toolbar
+item. Both panel toggles sit together on the right. The window title carries
+no version or source revision.
+
 ## Magnet mode (shared family window frame)
 
 Work plan `7bb627e45ec3`, design `d08b73529010`. `FamilyWindowMagnet.swift` is the KiraBridge Magnet

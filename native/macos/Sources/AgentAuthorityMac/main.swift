@@ -90,10 +90,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
             }
         }
     }
-    func windowTitle()->String {
-        guard let tag=Bundle.main.object(forInfoDictionaryKey:"AAReviewBuildLabel") as? String else{return L("app.name")}
-        return L("app.name")+" · "+L("build.review",["label":tag])
-    }
+    func windowTitle()->String { L("app.name") }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool{true}
     func applicationWillTerminate(_ notification:Notification){bridge.cancel();host.collector?.close()}
     func argument(_ name:String)->String?{let args=CommandLine.arguments;guard let i=args.firstIndex(of:name),args.indices.contains(i+1)else{return nil};return args[i+1]}
@@ -111,20 +108,11 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         NSApp.mainMenu=root;NSApp.windowsMenu=windows;NSApp.helpMenu=help
     }
     func toolbarAllowedItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{toolbarDefaultItemIdentifiers(toolbar)}
-    func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{[.init("toolbar.sidebar"),.flexibleSpace,.init("toolbar.magnet"),.flexibleSpace,.init("nav.host"),.init("nav.settings"),.init("toolbar.inspector")]}
+    func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{[.flexibleSpace,.init("toolbar.magnet"),.flexibleSpace,.init("nav.host"),.init("nav.settings"),.init("toolbar.sidebar"),.init("toolbar.inspector")]}
     func toolbar(_ toolbar:NSToolbar,itemForItemIdentifier id:NSToolbarItem.Identifier,willBeInsertedIntoToolbar flag:Bool)->NSToolbarItem?{let item=NSToolbarItem(itemIdentifier:id);item.label=L(id.rawValue);item.toolTip=L(id.rawValue);item.target=self
         switch id.rawValue{case "toolbar.sidebar":item.image=NSImage(systemSymbolName:"sidebar.left",accessibilityDescription:item.label);item.action=#selector(toggleSidebar)
         case "toolbar.magnet":let button=NSButton(image:FamilyWindowMagnet.icon,target:self,action:#selector(toggleMagnet));button.bezelStyle = .toolbar;button.setButtonType(.pushOnPushOff);magnetButton=button
-            let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String
-            let build = Bundle.main.object(forInfoDictionaryKey:"AAReviewBuildLabel") as? String
-            let title = NSTextField(labelWithString: [version.map { "v" + $0 }, build].compactMap { $0 }.joined(separator:" · "))
-            title.font = .systemFont(ofSize:13,weight:.semibold)
-            title.textColor = .secondaryLabelColor
-            let group = NSStackView(views:[button,title])
-            group.orientation = .horizontal
-            group.alignment = .centerY
-            group.spacing = 6
-            item.view=group;syncMagnetButton()
+            item.view=button;syncMagnetButton()
         case "toolbar.inspector":item.image=NSImage(systemSymbolName:"sidebar.right",accessibilityDescription:item.label);item.action=#selector(toggleInspector)
         case "nav.host":item.image=NSImage(systemSymbolName:"desktopcomputer",accessibilityDescription:item.label);item.action=#selector(showHost)
         case "nav.settings":item.image=NSImage(systemSymbolName:"gearshape",accessibilityDescription:item.label);item.action=#selector(settings)
