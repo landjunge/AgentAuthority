@@ -13,6 +13,33 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
     var familyContent:FamilyContentController?
     var observer:NSObjectProtocol?
     var windowMagnet:FamilyWindowMagnet?;weak var magnetButton:NSButton?
+
+    private var familyBinding: (UUID, UUID)?
+    private var bindingRequest = UUID()
+    private let bindingItem = NSMenuItem(title: "Family", action: nil, keyEquivalent: "")
+    func applicationDidResignActive(_ notification: Notification) {
+        bindingRequest = UUID()
+        familyBinding = nil
+        bindingItem.isHidden = true
+        bindingItem.toolTip = nil
+    }
+    private func refreshFamilyBinding() {
+        let request = UUID()
+        bindingRequest = request
+        familyBinding = nil
+        bindingItem.isHidden = true
+        DispatchQueue.global(qos: .utility).async {
+            let result = FamilyAccountPeer.identity(app: "agent-authority")
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.bindingRequest == request, let result else { return }
+                self.familyBinding = result
+                self.bindingItem.title = "Family · " + result.0.uuidString.prefix(8)
+                self.bindingItem.toolTip = result.0.uuidString + " · " + result.1.uuidString
+                self.bindingItem.isHidden = false
+            }
+        }
+    }
+    func applicationDidBecomeActive(_ notification: Notification) { refreshFamilyBinding() }
     func applicationDidFinishLaunching(_ notification:Notification){
         try? AgentAuthorityPaths.prepare()
         // Use the earliest live owner of the product across installation paths.
@@ -97,6 +124,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
     func localize(){familyContent?.header.localize();window.title=windowTitle();window.subtitle="";buildMenu();split.localize();(hostWindow?.contentViewController as? HostController)?.reload();if let settingsWindow{settingsWindow.contentViewController=makeSettings()};for item in window.toolbar?.items ?? []{item.label=L(item.itemIdentifier.rawValue)}}
     func buildMenu(){let root=NSMenu();let appMenu=NSMenu(),file=NSMenu(title:L("menu.file")),view=NSMenu(title:L("menu.view")),windows=NSMenu(title:L("menu.window")),help=NSMenu(title:L("menu.help"))
         func add(_ key:String,_ action:Selector,_ shortcut:String,_ menu:NSMenu){let i=NSMenuItem(title:L(key),action:action,keyEquivalent:shortcut);i.target=self;menu.addItem(i)}
+        bindingItem.isHidden = true; appMenu.addItem(bindingItem)
         add("menu.about",#selector(about),"",appMenu);add("nav.settings",#selector(settings),",",appMenu);appMenu.addItem(.separator());add("menu.quit",#selector(quit),"q",appMenu)
         add("button.open",#selector(openSource),"o",file);add("button.report",#selector(openReport),"",file);add("button.export",#selector(exportReport),"s",file);add("button.refresh",#selector(refreshSource),"r",file);add("button.cancel",#selector(cancelRead),".",file)
         add("toolbar.sidebar",#selector(toggleSidebar),"",view);
@@ -199,3 +227,62 @@ let delegate=AppDelegate()
 application.setActivationPolicy(.regular)
 application.delegate=delegate
 application.run()
+#if os(macOS)
+  // Identity only. Tokens and device private keys never leave KiraBridge.
+  private enum FamilyAccountPeer {
+    static func identity(app: String) -> (UUID, UUID)? {
+      let path = "/private/tmp/kbfamily-\(geteuid())/account.sock"
+      guard FileManager.default.fileExists(atPath: path) else { return nil }
+      let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+      guard fd >= 0 else { return nil }
+      defer { Darwin.close(fd) }
+      var a = sockaddr_un()
+      a.sun_family = sa_family_t(AF_UNIX)
+      a.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+      withUnsafeMutableBytes(of: &a.sun_path) {
+        $0.copyBytes(from: path.utf8CString.map(UInt8.init(bitPattern:)))
+      }
+      var timeout = timeval(tv_sec: 10, tv_usec: 0)
+      var one: Int32 = 1
+      guard
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+          == 0,
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+          == 0,
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, 4) == 0
+      else { return nil }
+      let connected = withUnsafePointer(to: &a) { p in
+        p.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+          Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+        }
+      }
+      var uid: uid_t = 0
+      var gid: gid_t = 0
+      var pid: Int32 = 0
+      var size = socklen_t(MemoryLayout<Int32>.size)
+      var executable = [CChar](repeating: 0, count: 4096)
+      guard connected == 0, getpeereid(fd, &uid, &gid) == 0, uid == geteuid(),
+        getsockopt(fd, SOL_LOCAL, LOCAL_PEERPID, &pid, &size) == 0, pid > 1,
+        proc_pidpath(pid, &executable, 4096) > 0,
+        String(cString: executable) == "/Applications/KiraBridge.app/Contents/MacOS/KiraBridge"
+      else { return nil }
+      let request = Data("{\"action\":\"identity\"}\n".utf8)
+      guard
+        request.withUnsafeBytes({ Darwin.send(fd, $0.baseAddress, $0.count, 0) }) == request.count
+      else { return nil }
+      var buffer = [UInt8](repeating: 0, count: 512)
+      var reply = Data()
+      while reply.last != 10 {
+        let count = Darwin.recv(fd, &buffer, 512, 0)
+        guard count > 0, reply.count + count <= 1024 else { return nil }
+        reply.append(contentsOf: buffer.prefix(count))
+      }
+      guard let obj = try? JSONSerialization.jsonObject(with: reply) as? [String: String],
+        obj["app"] == app,
+        let account = UUID(uuidString: obj["account"] ?? ""),
+        let device = UUID(uuidString: obj["device"] ?? "")
+      else { return nil }
+      return (account, device)
+    }
+  }
+#endif
