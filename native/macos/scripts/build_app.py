@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import plistlib
 import re
 import shutil
@@ -17,6 +18,8 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 BUNDLE_ID = "de.agentauthority.observer"
+BUNDLE_BUILD = "3"
+TAURI_EXECUTABLE = "agent-authority-desktop"
 SOURCE_ARCHIVE_PATHS = (
     "agent_authority",
     "LICENSE",
@@ -31,9 +34,26 @@ REQUIRED_SOURCE_PATHS = (
     "native/macos/Package.swift",
     "native/macos/Sources/AgentAuthorityMac/main.swift",
     "native/macos/Sources/AgentAuthorityMac/Resources/ProductHeader/networkpunkt-appbar-assets.json",
-    "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/showbox.mjs",
     "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/panel.html",
+    "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/showbox.css",
+    "native/macos/Sources/AgentAuthorityMac/Resources/Showbox/showbox.mjs",
     "native/macos/Sources/AuthorityCore/Resources/Strings.json",
+    "native/macos/Sources/AuthorityNativeProbeSupport/ProcessIdentity.c",
+    "native/macos/Sources/AuthorityNativeProbeSupport/include/AuthorityNativeProbeSupport.h",
+    "native/macos/Sources/AuthorityNativeTestHost/NativeAccessStatus.swift",
+    "native/macos/Sources/AuthorityNativeTestHost/NativePermissions.swift",
+    "native/macos/Sources/AuthorityNativeTestHost/NativeProbe.swift",
+    "native/macos/Sources/AuthorityTestHostRuntime/PermissionHost.swift",
+    "native/macos/Sources/AuthorityTestHostRuntime/CollectorClient.swift",
+    "native/macos/Sources/AuthorityTestHostRuntime/TestHostWindow.swift",
+    "native/macos/Sources/AuthorityTauriProductTestHost/ProductTestHostGate.swift",
+    "native/macos/Sources/AuthorityTauriProductTestHost/ProductTestHostAdapter.swift",
+    "native/macos/Sources/AuthorityTauriProductTestHost/ProductWriterProjection.swift",
+    "native/macos/tauri/local-product-testhost.config.json",
+    "native/macos/tauri/src/product_test_host_menu.rs",
+    "native/macos/tauri/src/native_writer_projection.rs",
+    "native/macos/Sources/AuthorityTestHostUI/TestHostControls.swift",
+    "native/macos/Sources/AuthorityTestHostUI/TestHostViewController.swift",
     "native/macos/Sources/NativeSupport/Transport.m",
     "native/macos/Sources/NativeSupport/include/NativeSupport.h",
     "native/macos/Support/ProcessProbe.c",
@@ -288,6 +308,74 @@ def embed_runtime(destination, runtime_python):
     return images
 
 
+def load_local_tauri_input(args, repository, revision):
+    executable = getattr(args, "tauri_local_executable", None)
+    if executable is None:
+        return None
+    expected = args.tauri_local_sha256
+    source = args.tauri_local_source
+    if not re.fullmatch(r"[a-f0-9]{64}", expected or "") or not re.fullmatch(
+        r"[a-f0-9]{40}", source or ""
+    ):
+        raise SystemExit("Local Tauri packaging needs the exact linked commit and SHA-256.")
+    if args.sign != "-" or args.team or args.host_profile or args.collector_profile:
+        raise SystemExit("The local Tauri candidate uses the existing ad-hoc role.")
+    if args.skip_runtime or args.review_label:
+        raise SystemExit("The local Tauri candidate needs the full runtime and the ordinary bundle identity.")
+    if args.output.exists() and (
+        not args.output.is_dir() or any(args.output.iterdir())
+    ):
+        raise SystemExit("Use a new empty directory for the local Tauri candidate.")
+    linked_paths = (
+        "agent_authority",
+        "native/macos/tauri",
+        "native/macos/Package.swift",
+        "native/macos/Sources",
+        "native/macos/Support",
+        "native/macos/Collector",
+    )
+    comparison = subprocess.run(
+        ["git", "-C", str(repository), "diff", "--quiet", source, revision, "--", *linked_paths],
+        capture_output=True, timeout=30,
+    )
+    if comparison.returncode:
+        raise SystemExit("The linked Tauri source differs from the native bundle inputs.")
+    fd = os.open(executable.expanduser().absolute(), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as binary:
+        info = os.fstat(binary.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+            raise SystemExit("Use an owned, regular linked executable.")
+        data = binary.read(info.st_size + 1)
+    if len(data) != info.st_size or hashlib.sha256(data).hexdigest() != expected:
+        raise SystemExit("The linked Tauri executable checksum differs.")
+    if data[:4] != b"\xcf\xfa\xed\xfe" or int.from_bytes(data[12:16], "little") != 2:
+        raise SystemExit("The linked Tauri input must be a thin 64-bit Mach-O executable.")
+    return data, source, expected
+
+
+def verify_local_tauri_binary(path):
+    def xcrun(*args):
+        return subprocess.check_output(["xcrun", *args, str(path)], text=True, timeout=30)
+
+    architecture = platform.machine()
+    if architecture not in {"x86_64", "arm64"} or xcrun("lipo", "-archs").split() != [architecture]:
+        raise RuntimeError("The linked Tauri executable has the wrong host architecture.")
+    build = xcrun("vtool", "-show-build")
+    if (
+        re.findall(r"^\s*platform\s+(\S+)\s*$", build, re.MULTILINE) != ["MACOS"]
+        or re.findall(r"^\s*minos\s+(\S+)\s*$", build, re.MULTILINE) != ["12.0"]
+    ):
+        raise RuntimeError("The linked Tauri executable must target macOS 12.0.")
+    symbols = {line.split()[-1] for line in xcrun("nm", "-gU").splitlines() if line.strip()}
+    if (
+        "_authority_open_product_test_host" not in symbols
+        or "_authority_bind_product_writer_graph" not in symbols
+        or "_authority_legacy_showbox_read" not in symbols
+        or "_authority_stage_access_status" in symbols
+    ):
+        raise RuntimeError("The linked executable does not have the native Tauri product ABI.")
+
+
 def extract_build(args, source_revision, source_repository, build_repository):
     repo = Path(build_repository).resolve()
     root = repo / "native/macos"
@@ -303,7 +391,11 @@ def extract_build(args, source_revision, source_repository, build_repository):
         raise SystemExit(
             "Signed collector builds require --team, --host-profile and --collector-profile."
         )
-    run("swift", "build", "--package-path", root, "-c", args.configuration)
+    local_tauri = getattr(args, "local_tauri", None)
+    swift_build = ["swift", "build", "--package-path", root, "-c", args.configuration]
+    if local_tauri is not None:
+        swift_build.extend(["--product", "AuthorityLocalProjection"])
+    run(*swift_build)
     bin_path = Path(
         subprocess.check_output(
             [
@@ -321,12 +413,25 @@ def extract_build(args, source_revision, source_repository, build_repository):
     output = Path(args.output)
     app = output / "Agent Authority.app"
     if app.exists():
+        if local_tauri is not None:
+            raise RuntimeError("Preserving the existing local candidate.")
         shutil.rmtree(app)  # Only this builder's exact output bundle.
     mac = app / "Contents/MacOS"
     resources = app / "Contents/Resources"
     mac.mkdir(parents=True)
     resources.mkdir()
-    shutil.copy2(bin_path / "AgentAuthorityMac", mac / "AgentAuthorityMac")
+    executable = mac / (TAURI_EXECUTABLE if local_tauri else "AgentAuthorityMac")
+    projection = []
+    if local_tauri is None:
+        shutil.copy2(bin_path / executable.name, executable)
+    else:
+        data, _, _ = local_tauri
+        executable.write_bytes(data)
+        executable.chmod(0o755)
+        verify_local_tauri_binary(executable)
+        helper = mac / "AuthorityLocalProjection"
+        shutil.copy2(bin_path / helper.name, helper)
+        projection.append(helper)
     shutil.copytree(root / "Sources/AuthorityCore/Resources", resources / "AuthorityCore")
     shutil.copytree(
         repo / "agent_authority",
@@ -342,16 +447,17 @@ def extract_build(args, source_revision, source_repository, build_repository):
     shutil.copytree(
         root / "Sources/AgentAuthorityMac/Resources/ProductHeader", resources / "ProductHeader"
     )
-    # The Showbox panel (pinned module + page) is served from the bundle by a private URL scheme.
-    shutil.copytree(root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox")
+    shutil.copytree(
+        root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox"
+    )
     info = {
         "CFBundleIdentifier": BUNDLE_ID,
         "CFBundleName": "Agent Authority",
         "CFBundleDisplayName": "Agent Authority",
-        "CFBundleExecutable": "AgentAuthorityMac",
+        "CFBundleExecutable": executable.name,
         "CFBundleIconFile": "AgentAuthority.icns",
         "CFBundlePackageType": "APPL",
-        "CFBundleVersion": "1",
+        "CFBundleVersion": "4" if local_tauri else BUNDLE_BUILD,
         "CFBundleShortVersionString": "0.1.0",
         "LSMinimumSystemVersion": "12.0",
         "NSHighResolutionCapable": True,
@@ -420,7 +526,7 @@ def extract_build(args, source_revision, source_repository, build_repository):
         "CFBundleName": "Agent Authority Collector",
         "CFBundleExecutable": "AACollector",
         "CFBundlePackageType": "SYSX",
-        "CFBundleVersion": "1",
+        "CFBundleVersion": info["CFBundleVersion"],
         "CFBundleShortVersionString": "0.1.0",
         "LSMinimumSystemVersion": "12.0",
         "AAExpectedTeam": args.team if provisioned else "",
@@ -447,7 +553,7 @@ def extract_build(args, source_revision, source_repository, build_repository):
         shutil.copy2(args.collector_profile, extension / "Contents/embedded.provisionprofile")
     (entitlements / "host.plist").write_bytes(plistlib.dumps(host_ent))
     (entitlements / "collector.plist").write_bytes(plistlib.dumps(extension_ent))
-    for image in images + [mac / "AAProcessProbe", mac / "AAWriter"]:
+    for image in images + projection + [mac / "AAProcessProbe", mac / "AAWriter"]:
         run("codesign", "--force", "--sign", args.sign, "--options", "runtime", image)
     run(
         "codesign",
@@ -472,21 +578,33 @@ def extract_build(args, source_revision, source_repository, build_repository):
         app,
     )
     run("codesign", "--verify", "--strict", "--deep", app)
-    return {
+    manifest = {
         "app": str(app),
         "signing": "Developer ID + provisioned ES" if provisioned else "ad-hoc development only",
         "engine_sha": source_revision,
         "runtime_included": not args.skip_runtime,
+        "bundle_build": info["CFBundleVersion"],
         "native_minimum_os": "12.0",
         "runtime_compatibility": "Audit embedded dylib minimum OS before distributing to macOS 12.",
         "collector_activated": False,
     }
+    if local_tauri is not None:
+        _, linked_source, linked_sha = local_tauri
+        verify_local_tauri_binary(executable)
+        manifest["local_tauri"] = {
+            "linked_source_commit": linked_source,
+            "linked_executable_sha256": linked_sha,
+            "signed_executable_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
+            "packager_source_commit": source_revision,
+        }
+    return manifest
 
 
 def run_snapshot_build(args, source_repository=REPO, build_function=extract_build):
     args = bind_original_paths(args)
     source_repository = Path(source_repository).resolve()
     source_revision = clean_source_revision(source_repository)
+    args.local_tauri = load_local_tauri_input(args, source_repository, source_revision)
     with tempfile.TemporaryDirectory(prefix="agent-authority-source-") as temporary:
         temporary_root = Path(temporary)
         os.chmod(temporary_root, 0o700)
@@ -531,10 +649,17 @@ def main():
     parser.add_argument("--host-profile", type=Path)
     parser.add_argument("--collector-profile", type=Path)
     parser.add_argument("--skip-runtime", action="store_true")
+    parser.add_argument("--tauri-local-executable", type=Path)
+    parser.add_argument("--tauri-local-source")
+    parser.add_argument("--tauri-local-sha256")
     parser.add_argument(
         "--runtime-python", type=Path, default=ROOT / ".runtime/standalone/python/bin/python3.12"
     )
-    run_snapshot_build(parser.parse_args())
+    args = parser.parse_args()
+    linked = (args.tauri_local_executable, args.tauri_local_source, args.tauri_local_sha256)
+    if any(value is not None for value in linked) and not all(value is not None for value in linked):
+        parser.error("Provide the linked local Tauri executable, source commit and SHA-256 together.")
+    run_snapshot_build(args)
 
 
 if __name__ == "__main__":

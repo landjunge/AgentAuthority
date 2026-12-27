@@ -1,0 +1,34 @@
+{
+  "stageIdentifierPrefix": "de.agentauthority.tauri-",
+  "productionIdentifier": "de.agentauthority.observer",
+  "productionBundleName": "Agent Authority",
+  "tauriProductExecutableName": "agent-authority-desktop",
+  "productionExecutableName": "AgentAuthorityMac",
+  "productionBlocked": "The canonical Agent Authority package is blocked until the native TestHost and existing collector integration are restored. Public distribution has separate signing and notarization requirements.",
+  "productionPrerequisites": [
+    {
+      "id": "native-testhost",
+      "scope": "local_product",
+      "reference": "native/macos/Sources/AuthorityTestHostRuntime/PermissionHost.swift",
+      "requirement": "Native permission and TestHost routes with the bundled process probe and writer controls."
+    },
+    {
+      "id": "collector-parity",
+      "scope": "local_product",
+      "reference": "native/macos/Sources/AuthorityTestHostRuntime/CollectorClient.swift",
+      "requirement": "Retain the existing collector bundle, native status and authenticated XPC contract in the local product."
+    },
+    {
+      "id": "active-endpoint-security",
+      "scope": "active_endpoint_security",
+      "reference": "native/macos/README.md",
+      "requirement": "Matching approved host and collector provisioning, collector permissions and real native qualification when activating or claiming Endpoint Security."
+    },
+    {
+      "id": "distribution-signing",
+      "scope": "public_distribution",
+      "reference": "native/macos/scripts/build_app.py",
+      "requirement": "Verified Developer ID distribution signing and notarization for a public release."
+    }
+  ]
+}

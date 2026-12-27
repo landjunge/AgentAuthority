@@ -1,0 +1,8 @@
+{
+  "productName": "Agent Authority",
+  "mainBinaryName": "agent-authority-desktop",
+  "identifier": "de.agentauthority.observer",
+  "bundle": {
+    "active": false
+  }
+}

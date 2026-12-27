@@ -1,15 +1,16 @@
 # Agent Authority UI schema
 
-This contract describes the source on the default `master` branch. [Native macOS guide](../native/macos/README.md) covers the AppKit app, and [Product preview](PRODUCT-PREVIEW.md) covers the local report path. Agent Authority displays observations and their provenance. Action approval, budgets and secret release belong to the respective tools.
+This contract covers the AppKit application and the separate Intel Tauri candidate. [Native macOS guide](../native/macos/README.md) covers the AppKit app, and [Product preview](PRODUCT-PREVIEW.md) covers the local report path. Agent Authority displays observations and their provenance. Action approval, budgets and secret release belong to the respective tools.
 
 ## Current surfaces and ownership
 
 | Surface | Current contract |
 | --- | --- |
-| macOS window | AppKit owns the titled, resizable window, native toolbar and all three main panes. The minimum window is 900 × 640 points (the 100-point family header, design d08b73529010, #810). Startup size follows the visible screen. `--size` allows an explicit fixture size. The 100-point family header contains six centered 44-point targets (the five bundled icons plus the KirOS icon; all six are switch targets, KirOS once it is registered with the window broker) with 4-point spacing, a six-name row below them and the DE/EN control. Sidebar and inspector have one fixed width of 292 points. Product switching accepts a catalog ID through the existing broker. [App entry](../native/macos/Sources/AgentAuthorityMac/main.swift#L27) · [Family header](../native/macos/Sources/AgentAuthorityMac/FamilyHeader.swift) · [Product buttons](../native/macos/Sources/AgentAuthorityMac/ProductHeader.swift) |
+| macOS window | AppKit owns the titled, resizable window, native toolbar and all three main panes. The minimum window is 820 × 640 points (the 100-point family header, design d08b73529010, #810). Startup size follows the visible screen. `--size` allows an explicit fixture size. The 100-point family header contains six centered 44-point targets (the five bundled icons plus the KirOS icon; all six are switch targets, KirOS once it is registered with the window broker) with 4-point spacing, a six-name row below them and a 28-point wordmark. Language selection lives in Settings. Below 893 points both panels initially fold. The toolbar can reveal either side independently. Agent colors in Theme.swift use FamilyIdentity v1 (FNV-1a 32, UTF-8 agent key). Edge color follows source then target. Dashes and status dots retain proof semantics. Sidebar and inspector have one fixed width of 292 points. Product switching accepts a catalog ID through the existing broker. [App entry](../native/macos/Sources/AgentAuthorityMac/main.swift#L27) · [Family header](../native/macos/Sources/AgentAuthorityMac/FamilyHeader.swift) · [Product buttons](../native/macos/Sources/AgentAuthorityMac/ProductHeader.swift) |
 | Native navigation | `AppState` starts in Graph. The sidebar opens Overview, Graph, Agents, Delegations, Actions, Evidence and Findings inside the same window. System Host and Settings open separate native windows. Source/report selection and report export use native panels. [Controllers](../native/macos/Sources/AgentAuthorityMac/Controllers.swift#L13) · [Menus and routes](../native/macos/Sources/AgentAuthorityMac/main.swift#L91) |
-| Layout | Three AppKit split items own navigation, work and selection. Normal bounds are 176–220 points left, at least 670 center and 292–370 right. Dividers support native resize and the toolbar toggles either side. Below 1150 points the right pane temporarily collapses if it was visible. Manual openings can alternate the two side panes in this state, and the center minimum can shrink to 600. The split tracks this transient width state in memory. [Split controller](../native/macos/Sources/AgentAuthorityMac/Controllers.swift#L326) |
+| Layout | Three AppKit split items own navigation, work and selection. The left navigation/Showbox and right inspector/Showbox columns are each fixed at 292 points; the center keeps at least 670 points normally and can shrink to 600 in a narrow family window. Dividers support native resize and the toolbar toggles either side. Below 1260 points the right pane temporarily collapses if it was visible. Manual openings can alternate the two side panes in this state. The split tracks this transient width state in memory. [Split controller](../native/macos/Sources/AgentAuthorityMac/Controllers.swift#L326) |
 | Selected context | The graph, activity table and related inspector links update one selected node. The right inspector shows node or group facts, evidence, warnings and raw values for that selection. The graph supports chain, agent overview and clusters, with Back restoring navigation context. [Controllers](../native/macos/Sources/AgentAuthorityMac/Controllers.swift) · [Graph history](../native/macos/Sources/AuthorityCore/GraphNavigation.swift) |
+| Workflow evidence | On a matching workflow entry, `workflow.work_id` shows the reported KiraBridge work ID as plain text, separate from `entry_id`, `bridge_task_id` and `attempt_id`. The native importer checks source, event-derived entry key and file hash. Missing, malformed or ambiguous references produce no work fact. No link, action, grouping or trust change. |
 | Offline HTML | The CLI renders a standalone report using `inspect --format html` on an explicitly selected source or optional ThreadDesk input. It makes the reported/proven distinction visible in the output. This surface has its own renderer and opens as an HTML document. [Product preview](PRODUCT-PREVIEW.md) · [Observation renderer](../agent_authority/html_report.py) · [Workflow renderer](../agent_authority/workflow_present.py) |
 
 ## Controls and accessibility
@@ -29,9 +30,30 @@ unconfirmed without automatic replay.
 
 The [dated AppKit capture](native-macos-20261012/native-dark.png) establishes the visual reference. The later reference revision `0b27b01df5a6f0da19e5ad4424449a8134b26aac` supplies the family shell and control measurements used in ThreadDesk decisions `cd7aae5362cd` and `eb87628ca009`. Its `Controllers.swift`, `FamilyHeader.swift`, `ProductHeader.swift`, `Theme.swift` and `main.swift` match default-branch baseline `628ad1856c770ed9aace552fc9015e5b4280d0bd`. Record the actual tested Git revision and dimensions for future family comparisons. A saved capture establishes behavior only for the recorded scenario and environment.
 
+## Intel Tauri candidate
+
+The Tauri host requests a 1440 × 900 webview. Stage keeps an 820 × 620 content minimum. The product uses the outer window limits described below.
+Its [native Family menu](../native/macos/tauri/src/family_menu.rs) is available
+only to the canonical product. Stage has its own identity and status menu.
+Only the local product feature links the native Test Host. The Swift targets
+for that adapter are separate from the existing AppKit executable.
+
+The [broker catalog](../native/macos/tauri/src/family_broker.rs) supplies the
+menu order and allowed targets. KirOS (`kiros`) follows Agent Authority.
+Its original 128 × 128 RGBA header PNG is embedded at compile time. The
+five-icon manifest remains unchanged. Each selection checks the live caller,
+local window and absence of modal dialogs before sending the native PID.
+A successful receipt must identify the selected product and one visible
+family window with valid bounds. Uncertain outcomes disable further switches
+for the session. No renderer command selects a target.
+
+The product joins Magnet mode independently of Family menu switching.
+The native switch receipt and the shared geometry state have separate roles.
+Visual acceptance of the icon, switching and window behavior remains pending.
+
 ## Verification
 
-Use synthetic graph data and compare matching wide and compact widths, including the 1150-point transition. Check both pane toggles/dividers, selection from the graph and the activity table, inspector content and Back, native focus, DE/EN, adaptive appearance and Reduce Motion. Cover reported, missing, empty and error states. Preserve the labels for sample and observed data.
+Use synthetic graph data and compare matching wide and compact widths, including the 1260-point family-width transition. Check both pane toggles/dividers, selection from the graph and the activity table, inspector content and Back, native focus, DE/EN, adaptive appearance and Reduce Motion. Cover reported, missing, empty and error states. Preserve the labels for sample and observed data.
 
 ```sh
 swift test --package-path native/macos --filter 'FamilyDesignTests|StartupTests|InspectorFilterTests|NavigationWarningTests'
@@ -40,17 +62,38 @@ python3.12 native/macos/scripts/check_sources.py
 
 The [native visual regression runner](../native/macos/scripts/check_ui_regressions.py) accepts an isolated candidate executable and output directory. The [verification guide](../native/macos/README.md#verification) documents invocation and the distinction between synthetic UI checks and privileged collector qualification. [Recorded fixture evidence](evidence/seven-tools-20261018/native-captures.json)
 
+## Native Family header
+
+The 28-point wordmark and its 11-point version share a left edge. The second line
+uses the running bundle's `CFBundleShortVersionString` with a v prefix. It stays
+hidden when metadata is missing. The magnet alone occupies the centered toolbar
+item. Both panel toggles sit together on the right. The window title carries
+no version or source revision.
+
 ## Magnet mode (shared family window frame)
 
 Work plan `7bb627e45ec3`, design `d08b73529010`. `FamilyWindowMagnet.swift` is the KiraBridge Magnet
 implementation (protocol in KiraBridge `docs/UI-SCHEMA.md`): shared outer frame in
 `…/KiraBridge Family/Window Magnet/state.json` (v1, AppKit points, origin lower left), flock on
 `state.lock`, atomic replace; join at start with the window's own frame (adopt the shared frame
-when family peers run), publish moves while foreground, follow foreign changes. Agent Authority
-keeps its own larger minimum window (900×640); the shared frame never lowers it. The green
-toolbar toggle (`toolbar.magnet`, centred between the sidebar and the console items) switches it;
-default on. `FamilyMagnetTests` covers the protocol, adoption, toggle and the toolbar item; the
-on-screen window behaviour is accepted by the owner.
+when family peers run), publish moves while foreground, follow foreign changes. The AppKit host keeps its larger 820 × 640 minimum. The Tauri product uses
+the Family minimum of 820 × 640 outer points. Its native toolbar is installed
+on the admitted main window before showing it. A cold start uses a centered
+frame limited to the visible area. A running peer with a valid shared frame
+takes precedence. No peer window is manipulated directly.
+
+The centered button (`toolbar.magnet`) uses the shared template icon and
+localized help and accessibility values. Green indicates enabled (default).
+Disabling clears the shared frame. Re-enabling publishes the clicked window’s
+outer frame, allowing other participants to overlap it. Only a visible, key
+foreground window publishes moves and resizes. Changes arrive through a
+directory watcher. Minimized and full-screen windows skip frame application,
+as do frames outside all connected work areas. An unreadable or unsupported
+state disables the control. Stage and auxiliary windows remain independent.
+
+[Isolated tests](../native/macos/tauri/tests/test_window_magnet.py) exercise
+the shared Swift controller with synthetic windows. The native toolbar, actual
+screen overlap and Tauri linkage still require separate product acceptance.
 
 ## Showbox tabs in the side columns
 

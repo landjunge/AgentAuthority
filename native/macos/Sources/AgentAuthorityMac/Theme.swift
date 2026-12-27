@@ -33,7 +33,11 @@ func wrapping(_ text:String,size:CGFloat=12,color:NSColor=Palette.muted)->NSText
     let v=NSTextField(wrappingLabelWithString:text);v.font = .systemFont(ofSize:size);v.textColor=color;v.lineBreakMode = .byWordWrapping;return v
 }
 func button(_ key:String,target:AnyObject?,action:Selector,symbol:String?=nil)->NSButton {
-    let b=NSButton(title:L(key),target:target,action:action);b.bezelStyle = .rounded;b.controlSize = .small
+    let b=FamilyNameButton(title:L(key),target:target,action:action)
+    b.isBordered=false; b.controlSize = .small; b.focusRingType = .none
+    b.font = .systemFont(ofSize:12, weight:.medium)
+    b.setAccessibilityLabel(L(key))
+    b.cell?.lineBreakMode = .byTruncatingTail
     if let symbol {b.image=NSImage(systemSymbolName:symbol,accessibilityDescription:L(key));b.imagePosition = .imageLeading}
     b.toolTip=L(key);return b
 }
@@ -45,4 +49,41 @@ class SurfaceView:NSView {
     override var isFlipped:Bool{true}
     override var wantsDefaultClipping:Bool{true}
     override func draw(_ dirtyRect:NSRect){color.setFill();NSBezierPath(roundedRect:bounds,xRadius:rounded,yRadius:rounded).fill();if rounded>0{Palette.decoration.setStroke();let p=NSBezierPath(roundedRect:bounds.insetBy(dx:0.5,dy:0.5),xRadius:rounded,yRadius:rounded);p.lineWidth=1;p.stroke()}}
+}
+
+// Family identity v1. The key is stable across launches, languages and renderers.
+enum FamilyIdentity {
+    private static let tones = [
+        ("79cbd5","217a85"), ("e8a77c","9c502b"), ("b3a5f4","6651a4"), ("e99abe","9c4472"),
+        ("9fc6ff","255ba8"), ("86cea0","286843"), ("e3c571","795910"), ("94b2ed","3d5689")
+    ].map { Palette.adaptive($0.0, $0.1) }
+
+    static func color(_ kind: String, _ id: String) -> NSColor {
+        let hash = (kind + ":" + id).utf8.reduce(UInt32(2166136261)) { ($0 ^ UInt32($1)) &* 16777619 }
+        return tones[Int(hash) % tones.count]
+    }
+
+    static func cli(_ id: String) -> NSColor? {
+        switch id.lowercased() {
+        case "codex": return tones[0]
+        case "claude": return tones[1]
+        case "qwen": return tones[2]
+        case "kiros": return tones[3]
+        case "grok": return Palette.adaptive("bac4d0","657386")
+        default: return nil
+        }
+    }
+}
+
+extension GraphNode {
+    var identityTint: NSColor? {
+        for kind in ["agent", "project", "thread"] {
+            if let key = facts.first(where: { $0.labelKey == "field." + kind + "_id" && !$0.value.isEmpty }) {
+                return FamilyIdentity.color(kind, key.value)
+            }
+        }
+        if kind == .agent { return FamilyIdentity.color("agent", id) }
+        if kind == .process { return FamilyIdentity.cli(name) }
+        return nil
+    }
 }

@@ -106,12 +106,18 @@ final class FamilyDesignTests: XCTestCase {
         let header = FamilyHeaderView()
         for lang in ["de", "en"] {
             Localization.shared.choose(lang, persist: false); header.localize()
-            for width: CGFloat in [900, 1120, 1150, 1360, 1680] {
+            for width: CGFloat in [820, 900, 1120, 1150, 1360, 1680] {
                 header.frame = NSRect(x: 0, y: 0, width: width, height: 100)
                 header.needsLayout = true; header.layoutSubtreeIfNeeded()
                 XCTAssertEqual(header.products.frame.midX, width/2, accuracy: 0.1)
                 XCTAssertLessThan(header.wordmark.frame.maxX, header.products.frame.minX)
-                XCTAssertGreaterThan(header.language.frame.minX, header.products.frame.maxX)
+                XCTAssertGreaterThan(header.detail.frame.minX, header.products.frame.maxX)
+                XCTAssertFalse(header.nameRow.frame.intersects(header.detail.frame))
+                XCTAssertEqual(header.versionLabel.frame.minX, header.wordmark.frame.minX)
+                XCTAssertEqual(header.versionLabel.frame.minY, header.wordmark.frame.maxY + 1)
+                XCTAssertEqual(header.versionLabel.font?.pointSize, 11)
+                XCTAssertLessThan(header.versionLabel.frame.maxY, header.nameRow.frame.minY)
+                XCTAssertEqual(header.nameRow.frame.minY, 68)
                 XCTAssertEqual(header.products.arrangedSubviews.count, 6)
                 XCTAssertEqual(header.nameRow.arrangedSubviews.map { ($0 as? NSButton)?.title }, ["KiraBridge", "ThreadDesk", "4AllPass", "TollGate", "Agent Authority", "KirOS"])
                 XCTAssertLessThanOrEqual(header.nameRow.frame.maxY, 100)

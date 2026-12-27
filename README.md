@@ -55,6 +55,12 @@ _macOS 0.1.0 · synthetic example data (50 agents); current installed UI._
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
 <!-- AUTO-DOWNLOADS:END -->
 
+### How to get started
+
+**Agent Authority does not yet have a ready-to-use installer.** The download above contains source code. You can use KiraBridge or ThreadDesk without installing anything here.
+
+To set up your own review, follow the [installation instructions](#installation).
+
 <p align="center"><strong>Understand what your AI agents report.</strong></p>
 
 <!-- family-discovery-v1 -->
@@ -84,9 +90,30 @@ Agent Authority reads selected local observations and reports task activity, war
 | Experimental | The local macOS development app displays a dashboard, Authority Graph and evidence inspector. Workflow reports surface missing or conflicting metadata. Live Endpoint Security needs separately approved signing and permissions. |
 | Planned | Independently verified integration and production rollout. The historical research lab provides evidence only for its modeled experiments. |
 
+### Intel macOS source candidate
+
+The [Tauri host](native/macos/tauri/README.md) runs alongside the AppKit source in this tree. Its native Family menu offers KiraBridge, ThreadDesk, 4AllPass, TollGate, Agent Authority and KirOS. KirOS uses the original header icon. Switching requires a registered product and a confirmed broker receipt. An uncertain result locks further switches for that session.
+
+The [window magnet](docs/UI-SCHEMA.md#magnet-mode-shared-family-window-frame) is shared by AppKit and the Intel Tauri product. Its centered title-bar button is green when enabled (the default). Participating windows overlap at the same outer frame. Switch it off for independent positions, then back on to share the current window’s position and size. The stage and auxiliary windows stay independent.
+
+Inspect an extracted Intel bundle on macOS with `python3 native/macos/tauri/verify_intel.py "/path/to/Agent Authority.app"`. The command reads the main executable and embedded Mach-O files without launching them. Each JSON entry includes the relative path, architectures and SHA-256. A successful scan shows that the detected binaries support x86_64. Bundle completeness, signing and release approval require separate checks.
+
+The stage and local product have separate identities. The release checks still block product distribution. Native runtime verification remains pending.
+
+### KiraBridge work references
+
+For an existing audit event, the exporter can pass an explicit `work_id` in the binding to `project_bridge_task`. In [workflow reports](docs/WORKFLOW-OBSERVATIONS.md), `workflow-inspect` shows this reported reference separately from the evidence ID and attempt. Only `tw-` followed by exactly 32 lowercase hexadecimal digits is valid. Older records remain readable. A name match never supplies a reference. The reference grants no rights and triggers no action.
+
+**Reviewing a retry.** In this source version, compare the reported work reference across attempts, then inspect each attempt’s evidence separately. A shared ID alone cannot establish that the intended session received or completed the work.
+
+<details>
+<summary>Download and setup details</summary>
+
 ## Downloads
 
 The source preview is **0.3.0a2**. The source ZIP is available above. GitHub currently has no published installer. The Intel macOS bundle described in the development documentation requires its own build and verification.
+
+</details>
 
 ## Installation
 

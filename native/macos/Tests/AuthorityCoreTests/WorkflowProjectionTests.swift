@@ -88,3 +88,41 @@ extension WorkflowProjectionTests {
         XCTAssertThrowsError(try ReportProjection.decode(JSONSerialization.data(withJSONObject:withAnalysis(Array(repeating:finding(),count:101)))))
     }
 }
+
+extension WorkflowProjectionTests {
+    func testWorkReferenceRequiresOneMatchingBridgeEvent() throws {
+        // SHA-256 prefix of the compact JSON array ["kirabridge","test-source","audit-1"].
+        let id = "wf-74e6a3865e9c7c75bf4e820c532d3893"
+        let work = "tw-" + String(repeating: "a", count: 32)
+        let hash = String(repeating: "b", count: 64)
+        let event: [String: Any] = [
+            "entry_id": id, "event_id": "audit-1", "source_tool": "kirabridge",
+            "source_id": "test-source", "file_sha256": hash, "assertion_basis": "producer_report_only",
+            "binding": ["attempt_id": "attempt-1", "work_id": work]
+        ]
+        func entry(_ events: [[String: Any]]) throws -> GraphNode {
+            var raw = wrapper()
+            var base = try XCTUnwrap(raw["observation_report"] as? [String: Any])
+            base["source"] = ["kind": "workflow-jsonl", "source_id": "test-source"]
+            base["recent_entries"] = [["entry_id": id, "ordinal": 1, "reported_kind": "result",
+                                       "reported_actor_type": "kirabridge", "file_sha256": hash]]
+            raw["observation_report"] = base
+            raw["events"] = events
+            raw["warnings"] = []
+            let doc = try ReportProjection.decode(JSONSerialization.data(withJSONObject: raw))
+            return try XCTUnwrap(doc.nodes.first { $0.id == id })
+        }
+        let node = try entry([event])
+        XCTAssertEqual(node.status, .reported)
+        XCTAssertTrue(node.facts.contains { $0.labelKey == "workflow.work_id" && $0.value == work })
+        XCTAssertTrue(node.facts.contains { $0.labelKey == "workflow.attempt_id" && $0.value == "attempt-1" })
+        for change: [String: Any] in [
+            ["source_tool": "threaddesk"], ["source_id": "foreign"], ["event_id": "audit-2"],
+            ["file_sha256": String(repeating: "c", count: 64)], ["binding": ["work_id": work + "\n"]]
+        ] {
+            let other = event.merging(change) { _, new in new }
+            XCTAssertFalse(try entry([other]).facts.contains { $0.labelKey == "workflow.work_id" })
+        }
+        XCTAssertFalse(try entry([event, event]).facts.contains { $0.labelKey == "workflow.work_id" })
+    }
+}

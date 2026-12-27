@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Agent Authority Tauri",
+  "version": "0.1.0",
+  "identifier": "de.agentauthority.tauri-stage",
+  "build": {"frontendDist": "frontend", "beforeBundleCommand": "python3.12 -B tauri/release_preflight.py --bundle-hook"},
+  "app": {
+    "windows": [],
+    "withGlobalTauri": true,
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://v2202608211799501333.goodsrv.de; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'",
+      "capabilities": [{
+        "identifier": "authority-local-projection",
+        "windows": ["authority-main"],
+        "permissions": ["allow-project-local-report", "allow-pick-local-source", "allow-refresh-local-source", "allow-cancel-local-source", "allow-read-legacy-showbox"]
+      }]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "license": "LicenseRef-Netzwerkpunkt-Personal-Use-1.0",
+    "licenseFile": "../../../LICENSE",
+    "externalBin": ["sidecars/AuthorityLocalProjection"],
+    "resources": {
+      "resources/AuthorityCore/Strings.json": "AuthorityCore/Strings.json",
+      "resources/Engine/": "Engine/",
+      "resources/Runtime/": "Runtime/"
+    },
+    "icon": ["icons/icon.png"],
+    "macOS": {"minimumSystemVersion": "12.0"}
+  }
+}

@@ -77,5 +77,7 @@ final class FamilyMagnetTests: XCTestCase {
         XCTAssertTrue(delegate.toolbarDefaultItemIdentifiers(toolbar).contains(.init("toolbar.magnet")))
         let item = delegate.toolbar(toolbar, itemForItemIdentifier: .init("toolbar.magnet"), willBeInsertedIntoToolbar: true)
         XCTAssertTrue(item?.view is NSButton)
+        XCTAssertEqual(delegate.toolbarDefaultItemIdentifiers(toolbar).suffix(2).map(\.rawValue),
+                       ["toolbar.sidebar", "toolbar.inspector"])
     }
 }

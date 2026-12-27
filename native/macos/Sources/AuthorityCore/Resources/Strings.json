@@ -16,7 +16,7 @@
     "en": "Overview"
   },
   "nav.graph": {
-    "de": "Authority Graph",
+    "de": "Beziehungsgraph",
     "en": "Authority Graph"
   },
   "nav.agents": {
@@ -32,7 +32,7 @@
     "en": "System actions"
   },
   "nav.evidence": {
-    "de": "Evidence",
+    "de": "Nachweise",
     "en": "Evidence"
   },
   "nav.findings": {
@@ -48,7 +48,7 @@
     "en": "Settings"
   },
   "nav.scope": {
-    "de": "BEOBACHTUNGSRAUM",
+    "de": "DATENQUELLE",
     "en": "OBSERVATION SCOPE"
   },
   "mode.demo": {
@@ -152,7 +152,7 @@
     "en": "Sidebar"
   },
   "toolbar.inspector": {
-    "de": "Inspector",
+    "de": "Detailleiste",
     "en": "Inspector"
   },
   "menu.file": {
@@ -304,7 +304,7 @@
     "en": "Kernel observation · no agent binding"
   },
   "graph.title": {
-    "de": "Authority Graph",
+    "de": "Beziehungsgraph",
     "en": "Authority Graph"
   },
   "graph.subtitle": {
@@ -428,7 +428,7 @@
     "en": "System action"
   },
   "kind.evidence": {
-    "de": "Evidence",
+    "de": "Nachweis",
     "en": "Evidence"
   },
   "kind.task": {
@@ -752,11 +752,11 @@
     "en": "Evidence status"
   },
   "activity.evidence": {
-    "de": "Evidence",
+    "de": "Nachweis",
     "en": "Evidence"
   },
   "activity.count": {
-    "de": "{count} Einträge im Scope",
+    "de": "{count} Einträge in der Auswahl",
     "en": "{count} entries in scope"
   },
   "findings.none": {
@@ -1315,6 +1315,10 @@
     "de": "task_id (gemeldet)",
     "en": "task_id (reported)"
   },
+  "workflow.work_id": {
+    "de": "KiraBridge-Auftrag (gemeldet)",
+    "en": "KiraBridge work ID (reported)"
+  },
   "workflow.attempt_id": {
     "de": "attempt_id (gemeldet)",
     "en": "attempt_id (reported)"
@@ -1515,6 +1519,10 @@
     "de": "Meldungen verglichen",
     "en": "Reports compared"
   },
+  "family.selected": {
+    "de": "Ausgewählt",
+    "en": "Selected"
+  },
   "family.products": {
     "de": "Produkte",
     "en": "Products"
@@ -1564,7 +1572,7 @@
     "en": "Interface language"
   },
   "toolbar.magnet": {
-    "de": "Magnet",
+    "de": "Magnetmodus",
     "en": "Magnet"
   },
   "toolbar.magnetOn": {
@@ -1606,5 +1614,13 @@
   "showbox.menu.rechts": {
     "de": "Showbox-Tab rechts",
     "en": "Showbox tab right"
+  },
+  "showbox.side.links": {
+    "de": "Showbox links",
+    "en": "Left Showbox"
+  },
+  "showbox.side.rechts": {
+    "de": "Showbox rechts",
+    "en": "Right Showbox"
   }
 }

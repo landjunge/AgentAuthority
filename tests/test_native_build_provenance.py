@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import importlib.util
 import io
 import json
@@ -9,6 +10,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).parents[1] / "native/macos/scripts/build_app.py"
 SPEC = importlib.util.spec_from_file_location("aa_build_app", SCRIPT)
@@ -68,6 +70,67 @@ def args_for(root: Path) -> argparse.Namespace:
 
 
 class BuildProvenanceTests(unittest.TestCase):
+    def test_local_tauri_input_binds_the_executable_and_keeps_the_ad_hoc_role(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repo = repository(root / "repo")
+            source = git(repo, "rev-parse", "HEAD")
+            data = bytearray(32)
+            data[:4] = b"\xcf\xfa\xed\xfe"
+            data[12:16] = (2).to_bytes(4, "little")
+            linked = root / "linked"
+            linked.write_bytes(data)
+            args = args_for(root)
+            args.tauri_local_executable = linked
+            args.tauri_local_source = source
+            args.tauri_local_sha256 = hashlib.sha256(data).hexdigest()
+            args.host_profile = args.collector_profile = None
+            args.skip_runtime = False
+
+            self.assertEqual(
+                BUILD_APP.load_local_tauri_input(args, repo, source),
+                (bytes(data), source, args.tauri_local_sha256),
+            )
+            args.team = "ABCDEFGHIJ"
+            with self.assertRaisesRegex(SystemExit, "existing ad-hoc role"):
+                BUILD_APP.load_local_tauri_input(args, repo, source)
+            args.team = ""
+            args.output.mkdir()
+            app = args.output / "existing-file"
+            app.write_text("existing")
+            with self.assertRaisesRegex(SystemExit, "new empty directory"):
+                BUILD_APP.load_local_tauri_input(args, repo, source)
+            self.assertEqual(app.read_text(), "existing")
+
+    def test_local_tauri_macho_requires_the_product_export_set(self):
+        archive = Path("/fixture/agent-authority-desktop")
+
+        def verify(symbols):
+            def invoke(argv, **kwargs):
+                return {
+                    "lipo": "x86_64\n",
+                    "vtool": "  platform MACOS\n     minos 12.0\n",
+                    "nm": "".join(f"0000000000000000 T {name}\n" for name in symbols),
+                }[argv[1]]
+
+            with (
+                mock.patch.object(BUILD_APP.platform, "machine", return_value="x86_64"),
+                mock.patch.object(BUILD_APP.subprocess, "check_output", side_effect=invoke),
+            ):
+                BUILD_APP.verify_local_tauri_binary(archive)
+
+        native = {
+            "_authority_open_product_test_host",
+            "_authority_bind_product_writer_graph",
+            "_authority_legacy_showbox_read",
+        }
+        verify(native)
+        with self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"):
+            verify(native | {"_authority_stage_access_status"})
+        for required in sorted(native):
+            with self.subTest(required=required), self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"):
+                verify(native - {required})
+
     def test_snapshot_omits_ignored_files_and_includes_all_package_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

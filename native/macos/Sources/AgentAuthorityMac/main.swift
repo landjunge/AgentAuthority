@@ -14,10 +14,11 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
     var observer:NSObjectProtocol?
     var windowMagnet:FamilyWindowMagnet?;weak var magnetButton:NSButton?
     func applicationDidFinishLaunching(_ notification:Notification){
-        // Only an identical installed executable is a duplicate; historical review bundles stay independent.
+        try? AgentAuthorityPaths.prepare()
+        // Use the earliest live owner of the product across installation paths.
         if Bundle.main.bundleURL.pathExtension == "app", Bundle.main.bundleIdentifier == "de.agentauthority.observer",
            let existing = (NSRunningApplication.runningApplications(withBundleIdentifier:"de.agentauthority.observer") + [.current])
-               .filter({ $0.executableURL?.resolvingSymlinksInPath() == Bundle.main.executableURL?.resolvingSymlinksInPath() })
+               .filter({ !$0.isTerminated && $0.bundleIdentifier == Bundle.main.bundleIdentifier })
                .min(by: {
                    let left = $0.launchDate ?? .distantFuture, right = $1.launchDate ?? .distantFuture
                    return left == right ? $0.processIdentifier < $1.processIdentifier : left < right
@@ -29,13 +30,14 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         if let count=argument("--demo-agents").flatMap(Int.init){state.document=DemoData.make(agents:count)}
         if let path=argument("--report"),let data=try? readBoundedReport(URL(fileURLWithPath:path)),let doc=try? ReportProjection.decode(data){state.document=doc;state.selected=doc.nodes.first?.id ?? "";state.graphMode=0}
         split=MainSplitController(state);window=AppWindow(contentRect:NSRect(x:0,y:0,width:1680,height:960),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
-        window.title=windowTitle();window.subtitle=L("app.tagline");window.identifier=NSUserInterfaceItemIdentifier("family.agent-authority.main");familyContent=FamilyContentController(split:split);window.contentViewController=familyContent;window.minSize=NSSize(width:900,height:640);window.isReleasedWhenClosed=false
+        window.title=windowTitle();window.subtitle="";window.identifier=NSUserInterfaceItemIdentifier("family.agent-authority.main");familyContent=FamilyContentController(split:split);window.contentViewController=familyContent;window.minSize=FamilyWindowMagnet.minimumFrameSize;window.isReleasedWhenClosed=false
         let visible=NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:1800,height:1100)
         let preferred=NSSize(width:min(2300,max(1140,visible.width-70)),height:min(1260,max(700,visible.height-90)))
         window.setContentSize(preferred);window.center();window.tabbingMode = .disallowed
-        if let size=argument("--size"){let parts=size.split(separator:"x").compactMap{Double($0)};if parts.count==2,parts[0]>=900,parts[0]<=2560,parts[1]>=600,parts[1]<=1440{window.setContentSize(NSSize(width:parts[0],height:parts[1]))}}
-        let toolbar=NSToolbar(identifier:"AgentAuthorityToolbar");toolbar.delegate=self;toolbar.displayMode = .iconOnly;window.toolbar=toolbar;window.toolbarStyle = .unifiedCompact
-        if let size=argument("--size"){let parts=size.split(separator:"x").compactMap{Double($0)};if parts.count==2,parts[0]>=900,parts[0]<=2560,parts[1]>=600,parts[1]<=1440{window.setContentSize(NSSize(width:parts[0],height:parts[1]))}}
+        if let size=argument("--size"){let parts=size.split(separator:"x").compactMap{Double($0)};if parts.count==2,parts[0]>=820,parts[0]<=2560,parts[1]>=600,parts[1]<=1440{window.setContentSize(NSSize(width:parts[0],height:parts[1]))}}
+        let toolbar=NSToolbar(identifier:"AgentAuthorityToolbar");toolbar.delegate=self;toolbar.displayMode = .iconOnly;toolbar.centeredItemIdentifier = .init("toolbar.magnet")
+        window.toolbar=toolbar;window.toolbarStyle = .unifiedCompact;window.titleVisibility = .hidden
+        if let size=argument("--size"){let parts=size.split(separator:"x").compactMap{Double($0)};if parts.count==2,parts[0]>=820,parts[0]<=2560,parts[1]>=600,parts[1]<=1440{window.setContentSize(NSSize(width:parts[0],height:parts[1]))}}
         familyContent?.header.products.onOpen = { [weak self] target in self?.switchFamilyProduct(target) }
         let theme=argument("--theme") ?? UserDefaults.standard.string(forKey:"appearance") ?? "system";setAppearance(theme)
         split.navigate={ [weak self] key in self?.navigate(key) };split.main.openSource={ [weak self] in self?.openSource() };split.main.export={ [weak self] in self?.exportReport() };split.main.refresh={ [weak self] in self?.refreshSource() };split.main.cancel={ [weak self] in self?.bridge.cancel() }
@@ -46,8 +48,12 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         if let path=argument("--normal-state-json"){observeNormalStartup(URL(fileURLWithPath:path))}
         buildMenu();observer=NotificationCenter.default.addObserver(forName:Localization.changed,object:nil,queue:.main){[weak self]_ in self?.localize()}
         // Magnet mode: shared family window frame (default on); this window's own geometry is the join frame.
-        let magnet=FamilyWindowMagnet(window:window,initialFrame:window.frame,hasPeers:FamilyWindowMagnet.hasRunningPeers());windowMagnet=magnet
-        magnet.onStateChange={ [weak self] _ in self?.syncMagnetButton() };syncMagnetButton()
+        if argument("--snapshot") == nil {
+            let magnet = FamilyWindowMagnet(window: window, initialFrame: window.frame, hasPeers: FamilyWindowMagnet.hasRunningPeers())
+            windowMagnet = magnet
+            magnet.onStateChange = { [weak self] _ in self?.syncMagnetButton() }
+            syncMagnetButton()
+        }
         window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)
         DispatchQueue.main.async{self.window.contentView?.layoutSubtreeIfNeeded();self.split.main.view.needsLayout=true;self.split.main.view.layoutSubtreeIfNeeded();self.split.main.fitPressed()}
         if argument("--probe-json") != nil{host.runProbe()}
@@ -84,14 +90,11 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
             }
         }
     }
-    func windowTitle()->String {
-        guard let tag=Bundle.main.object(forInfoDictionaryKey:"AAReviewBuildLabel") as? String else{return L("app.name")}
-        return L("app.name")+" · "+L("build.review",["label":tag])
-    }
+    func windowTitle()->String { L("app.name") }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool{true}
     func applicationWillTerminate(_ notification:Notification){bridge.cancel();host.collector?.close()}
     func argument(_ name:String)->String?{let args=CommandLine.arguments;guard let i=args.firstIndex(of:name),args.indices.contains(i+1)else{return nil};return args[i+1]}
-    func localize(){familyContent?.header.localize();window.title=windowTitle();window.subtitle=L("app.tagline");buildMenu();split.localize();(hostWindow?.contentViewController as? HostController)?.reload();if let settingsWindow{settingsWindow.contentViewController=makeSettings()};for item in window.toolbar?.items ?? []{item.label=L(item.itemIdentifier.rawValue)}}
+    func localize(){familyContent?.header.localize();window.title=windowTitle();window.subtitle="";buildMenu();split.localize();(hostWindow?.contentViewController as? HostController)?.reload();if let settingsWindow{settingsWindow.contentViewController=makeSettings()};for item in window.toolbar?.items ?? []{item.label=L(item.itemIdentifier.rawValue)}}
     func buildMenu(){let root=NSMenu();let appMenu=NSMenu(),file=NSMenu(title:L("menu.file")),view=NSMenu(title:L("menu.view")),windows=NSMenu(title:L("menu.window")),help=NSMenu(title:L("menu.help"))
         func add(_ key:String,_ action:Selector,_ shortcut:String,_ menu:NSMenu){let i=NSMenuItem(title:L(key),action:action,keyEquivalent:shortcut);i.target=self;menu.addItem(i)}
         add("menu.about",#selector(about),"",appMenu);add("nav.settings",#selector(settings),",",appMenu);appMenu.addItem(.separator());add("menu.quit",#selector(quit),"q",appMenu)
@@ -105,16 +108,17 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
         NSApp.mainMenu=root;NSApp.windowsMenu=windows;NSApp.helpMenu=help
     }
     func toolbarAllowedItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{toolbarDefaultItemIdentifiers(toolbar)}
-    func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{[.init("toolbar.sidebar"),.flexibleSpace,.init("toolbar.magnet"),.flexibleSpace,.init("nav.host"),.init("nav.settings"),.init("toolbar.inspector")]}
+    func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier]{[.flexibleSpace,.init("toolbar.magnet"),.flexibleSpace,.init("nav.host"),.init("nav.settings"),.init("toolbar.sidebar"),.init("toolbar.inspector")]}
     func toolbar(_ toolbar:NSToolbar,itemForItemIdentifier id:NSToolbarItem.Identifier,willBeInsertedIntoToolbar flag:Bool)->NSToolbarItem?{let item=NSToolbarItem(itemIdentifier:id);item.label=L(id.rawValue);item.toolTip=L(id.rawValue);item.target=self
         switch id.rawValue{case "toolbar.sidebar":item.image=NSImage(systemSymbolName:"sidebar.left",accessibilityDescription:item.label);item.action=#selector(toggleSidebar)
-        case "toolbar.magnet":let button=NSButton(image:FamilyWindowMagnet.icon,target:self,action:#selector(toggleMagnet));button.bezelStyle = .toolbar;button.setButtonType(.pushOnPushOff);magnetButton=button;item.view=button;syncMagnetButton()
+        case "toolbar.magnet":let button=NSButton(image:FamilyWindowMagnet.icon,target:self,action:#selector(toggleMagnet));button.bezelStyle = .toolbar;button.setButtonType(.pushOnPushOff);magnetButton=button
+            item.view=button;syncMagnetButton()
         case "toolbar.inspector":item.image=NSImage(systemSymbolName:"sidebar.right",accessibilityDescription:item.label);item.action=#selector(toggleInspector)
         case "nav.host":item.image=NSImage(systemSymbolName:"desktopcomputer",accessibilityDescription:item.label);item.action=#selector(showHost)
         case "nav.settings":item.image=NSImage(systemSymbolName:"gearshape",accessibilityDescription:item.label);item.action=#selector(settings)
         default:return nil};return item}
     func navigate(_ key:String){if key=="host"{showHost();return};if key=="settings"{settings();return};state.page=key;split.refresh()}
-    @objc func openSource(){let panel=NSOpenPanel();panel.title=L("source.title");panel.canChooseDirectories=true;panel.canChooseFiles=false;guard panel.runModal() == .OK,let url=panel.url else{return}
+    @objc func openSource(){let panel=NSOpenPanel();panel.title=L("source.title");panel.directoryURL=AgentAuthorityPaths.workingDirectory;panel.canChooseDirectories=true;panel.canChooseFiles=false;guard panel.runModal() == .OK,let url=panel.url else{return}
         let alert=NSAlert();alert.messageText=L("source.identifier");alert.informativeText=L("source.identifierHint");let field=NSTextField(string:state.sourceID);field.frame=NSRect(x:0,y:0,width:340,height:24);alert.accessoryView=field;alert.addButton(withTitle:L("source.confirm"));alert.addButton(withTitle:L("button.cancel"));guard alert.runModal() == .alertFirstButtonReturn else{return};state.inputURL=url;state.sourceID=field.stringValue;refreshSource()
     }
     @objc func refreshSource(){guard let url=state.inputURL else{openSource();return};split.main.busy=true
@@ -123,8 +127,8 @@ final class AppDelegate:NSObject,NSApplicationDelegate,NSToolbarDelegate {
             case .failure(let error):let key:String;switch error{case BridgeError.noRuntime:key="source.noRuntime";case BridgeError.cancelled:key="source.cancelled";case BridgeError.limit:key="source.timeout";case ModelError.invalidReport:key="source.invalid";default:key="source.failed"};showError(key)}
         }
     }
-    @objc func openReport(){let p=NSOpenPanel();p.canChooseDirectories=false;p.allowedContentTypes=[.json];p.title=L("button.report");guard p.runModal() == .OK,let url=p.url else{return};do{state.document=try ReportProjection.decode(readBoundedReport(url));state.selected=state.document.nodes.first?.id ?? "";state.graphMode=0;state.inputURL=nil;split.main.build();split.refresh();split.main.updateGraph(fit:true)}catch{showError("source.invalid")}}
-    @objc func exportReport(){let p=NSSavePanel();p.nameFieldStringValue="AgentAuthority-Evidence.json";p.title=L("export.title");guard p.runModal() == .OK,let url=p.url else{return};do{let data:Data;if let raw=state.document.reportJSON{data=Data(raw.utf8)}else{let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys];data=try encoder.encode(state.document)};try data.write(to:url,options:.atomic)}catch{showError("export.error")}}
+    @objc func openReport(){let p=NSOpenPanel();p.directoryURL=AgentAuthorityPaths.workingDirectory;p.canChooseDirectories=false;p.allowedContentTypes=[.json];p.title=L("button.report");guard p.runModal() == .OK,let url=p.url else{return};do{state.document=try ReportProjection.decode(readBoundedReport(url));state.selected=state.document.nodes.first?.id ?? "";state.graphMode=0;state.inputURL=nil;split.main.build();split.refresh();split.main.updateGraph(fit:true)}catch{showError("source.invalid")}}
+    @objc func exportReport(){let p=NSSavePanel();p.directoryURL=AgentAuthorityPaths.workingDirectory;p.nameFieldStringValue="AgentAuthority-Evidence.json";p.title=L("export.title");guard p.runModal() == .OK,let url=p.url else{return};do{let data:Data;if let raw=state.document.reportJSON{data=Data(raw.utf8)}else{let encoder=JSONEncoder();encoder.outputFormatting=[.prettyPrinted,.sortedKeys];data=try encoder.encode(state.document)};try data.write(to:url,options:.atomic)}catch{showError("export.error")}}
     @objc func loadDemo(){state.document=DemoData.make();state.selected="agent-001";state.query="";state.filter=0;state.graphMode=2;state.inputURL=nil;state.expandedGroups=[];split.main.build();split.refresh();split.main.updateGraph(fit:true)}
     @objc func cancelRead(){bridge.cancel()}
     func syncMagnetButton(){guard let button=magnetButton else{return};let enabled=windowMagnet?.state?.enabled ?? false

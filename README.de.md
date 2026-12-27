@@ -1,3 +1,5 @@
+<!-- readme-header-v1: Kopf nach ThreadDesk docs/contracts/readme-header-v1.md. Nicht von Hand umgestalten; scripts/readme_header.py apply/check verwenden. -->
+
 <!-- README-LANGUAGES -->
 <p align="center"><a href="README.md">English</a> &nbsp;|&nbsp; <strong>Deutsch</strong></p>
 
@@ -53,6 +55,12 @@ _macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
 <!-- AUTO-DOWNLOADS:END -->
 
+### So startest du
+
+**Für Agent Authority gibt es noch kein fertiges Installationspaket.** Der Download oben enthält den Quellcode. Für KiraBridge oder ThreadDesk musst du hier nichts installieren.
+
+Wenn du selbst eine Auswertung einrichten möchtest, findest du die einzelnen Schritte unter [Installation](#installation).
+
 <p align="center"><strong>Nachvollziehen, was KI-Agenten melden.</strong></p>
 
 <!-- family-discovery-v1 -->
@@ -82,9 +90,30 @@ Agent Authority liest ausgewählte lokale Beobachtungen und macht gemeldete Aufg
 | Experimentell | Die lokale macOS-Entwicklungsapp zeigt Dashboard, Authority Graph und Belegdetails. Workflow-Berichte zeigen fehlende oder widersprüchliche Metadaten. Live Endpoint Security benötigt separat freigegebene Signierung und Berechtigungen. |
 | Geplant | Unabhängig geprüfte Integration und produktive Einführung. Das historische Forschungslabor belegt seine modellierten Experimente. |
 
+### Quellstand für Intel-Macs
+
+Der [Tauri-Host](native/macos/tauri/README.md) ergänzt die bestehende AppKit-Variante. Im nativen Familienmenü stehen KiraBridge, ThreadDesk, 4AllPass, TollGate, Agent Authority und KirOS mit dem ursprünglichen KirOS-Icon zur Wahl. Der Wechsel setzt die registrierte Produktinstallation und eine Bestätigung des Brokers voraus. Bei unklarem Ausgang bleiben weitere Wechsel für diese Sitzung gesperrt.
+
+AppKit und das Intel-Tauri-Produkt verwenden denselben [Fenstermagneten](docs/UI-SCHEMA.md#magnet-mode-shared-family-window-frame). Der grüne Knopf in der Mitte der Titelleiste zeigt den aktiven Standardzustand. Die teilnehmenden Fenster liegen mit demselben Außenrahmen übereinander. Ausschalten erlaubt getrennte Positionen. Beim Einschalten übernimmt die Familie Position und Größe des angeklickten Fensters. Stage und Hilfsfenster bleiben unabhängig.
+
+Prüfe ein entpacktes Intel-Paket unter macOS mit `python3 native/macos/tauri/verify_intel.py "/Pfad/zu/Agent Authority.app"`. Der Befehl liest das Hauptprogramm und eingebettete Mach-O-Dateien, ohne sie zu starten. Jeder JSON-Eintrag enthält den relativen Pfad, die Architekturen und die SHA-256-Prüfsumme. Ein erfolgreicher Lauf belegt die x86_64-Unterstützung der erkannten Programme und Bibliotheken. Vollständigkeit, Signatur und Freigabe sind separat zu prüfen.
+
+Stage und lokales Produkt haben getrennte Kennungen. Die Freigabeprüfungen sperren weiterhin die Produktverteilung. Die native Laufzeitprüfung steht aus.
+
+### KiraBridge-Auftragsbezug
+
+Für ein vorhandenes Audit-Ereignis kann der Exporter die `work_id` ausdrücklich im Parameter `binding` an `project_bridge_task` übergeben. Im [Workflow-Bericht](docs/WORKFLOW-OBSERVATIONS.md) zeigt `workflow-inspect` diesen gemeldeten Bezug getrennt von Beleg-ID und Versuch. Gültig ist nur `tw-` gefolgt von genau 32 Hexziffern (0–9, a–f). Alte Belege bleiben lesbar. Gleiche Namen erzeugen keine Zuordnung. Der Bezug erteilt keine Rechte und löst keine Aktion aus.
+
+**Wiederholungen prüfen.** Vergleiche in diesem Quellstand zuerst die gemeldete Auftragskennung über mehrere Versuche hinweg und prüfe dann die Belege jedes Versuchs einzeln. Eine übereinstimmende ID allein belegt weder die Zustellung an die vorgesehene Sitzung noch den Abschluss.
+
+<details>
+<summary>Hinweise zu Downloads und Einrichtung</summary>
+
 ## Downloads
 
 Die Quellcode-Vorschau ist **0.3.0a2**. Oben steht das Quellcode-ZIP bereit. Auf GitHub gibt es derzeit keinen veröffentlichten Installer. Für das beschriebene Intel-macOS-Paket gelten die eigenen Build- und Prüfschritte der Entwicklungsdokumentation.
+
+</details>
 
 ## Installation
 

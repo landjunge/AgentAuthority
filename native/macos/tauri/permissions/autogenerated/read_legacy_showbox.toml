@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-legacy-showbox"
+description = "Enables the read_legacy_showbox command without any pre-configured scope."
+commands.allow = ["read_legacy_showbox"]
+
+[[permission]]
+identifier = "deny-read-legacy-showbox"
+description = "Denies the read_legacy_showbox command without any pre-configured scope."
+commands.deny = ["read_legacy_showbox"]

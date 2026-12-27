@@ -182,25 +182,33 @@ final class SideTabsController: NSViewController {
         let root = LayoutView(); root.color = Palette.surface; view = root
         addChild(regular)
         tabs.segmentCount = 2; tabs.segmentStyle = .rounded; tabs.trackingMode = .selectOne
-        tabs.setLabel(L(side == "links" ? "showbox.tab.regularLeft" : "showbox.tab.regularRight"), forSegment: 0)
-        tabs.setLabel(L("showbox.tab"), forSegment: 1)
+        localize()
         tabs.target = self; tabs.action = #selector(tabChanged)
-        tabs.setAccessibilityLabel("Showbox")
+        tabs.segmentDistribution = .fillEqually
+        tabs.selectedSegmentBezelColor = Palette.brand
         root.addSubview(regular.view); root.addSubview(panel); root.addSubview(tabs)
         root.arrange = { [weak self] rect in
             guard let self else { return }
             let row = !self.tabs.isHidden
-            let top: CGFloat = row ? 33 : 0
-            self.tabs.frame = NSRect(x: 8, y: 4, width: max(0, rect.width - 16), height: 25)
+            let top: CGFloat = row ? 34 : 0
+            self.tabs.frame = NSRect(x: 16, y: 4, width: max(0, rect.width - 32), height: 26)
             let body = NSRect(x: 0, y: top, width: rect.width, height: max(0, rect.height - top))
             self.regular.view.frame = body; self.panel.frame = body
-            self.columnVisible = rect.width >= 1
-            self.sync()
+            let visible = rect.width >= 1 && rect.height > top
+            if self.columnVisible != visible { self.columnVisible = visible; self.sync() }
         }
         observer = NotificationCenter.default.addObserver(forName: Self.changed, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.sync() }
         }
         sync()
+    }
+
+    func localize() {
+        let title = L("showbox.side." + side)
+        tabs.setLabel(L(side == "links" ? "showbox.tab.regularLeft" : "showbox.tab.regularRight"), forSegment: 0)
+        tabs.setLabel(title, forSegment: 1)
+        tabs.setAccessibilityLabel(title)
+        tabs.identifier = NSUserInterfaceItemIdentifier("FamilyShowboxTabs." + side)
     }
 
     @objc private func tabChanged() {

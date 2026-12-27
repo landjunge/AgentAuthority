@@ -28,29 +28,31 @@ final class SidebarController:NSViewController {
     init(_ state:AppState){self.state=state;super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
     override func loadView(){let root=LayoutView();root.color=Palette.surface;view=root
-        scroll=NSScrollView();scroll.hasVerticalScroller=true;scroll.autohidesScrollers=false;scroll.scrollerStyle = .overlay;scroll.drawsBackground=false
+        scroll=NSScrollView();scroll.hasVerticalScroller=true;scroll.autohidesScrollers=true;scroll.scrollerStyle = .overlay;scroll.drawsBackground=false
         document=LayoutView();document.color=Palette.surface;scroll.documentView=document;root.addSubview(scroll)
-        root.arrange={ [weak self] r in guard let self else{return};self.scroll.frame=r;self.document.frame=NSRect(x:0,y:0,width:r.width,height:max(508,r.height));self.document.needsLayout=true }
+        root.arrange={ [weak self] r in guard let self else{return};self.scroll.frame=r;self.document.frame=NSRect(x:0,y:0,width:r.width,height:max(416,r.height));self.document.needsLayout=true }
         reload()
     }
     func reload(){guard isViewLoaded else{return};document.subviews.forEach{$0.removeFromSuperview()};buttons=[]
-        let title=label("app.name",size:18,weight:.semibold);document.addSubview(title)
-        let subtitle=label("app.tagline",size:10,color:Palette.muted);document.addSubview(subtitle)
         let keys=["overview","graph","agents","delegations","actions","evidence","findings"]
         let symbols=["square.grid.2x2","point.3.connected.trianglepath.dotted","person.crop.circle","link","cpu","doc.text.magnifyingglass","exclamationmark.triangle"]
-        for (i,key) in keys.enumerated(){let b=button("nav."+key,target:self,action:#selector(press(_:)),symbol:symbols[i]);b.identifier=NSUserInterfaceItemIdentifier(key);b.bezelStyle = .recessed;b.isBordered=false;b.alignment = .left;b.font = .systemFont(ofSize:12);b.wantsLayer=true;b.layer?.cornerRadius=5;buttons.append(b);document.addSubview(b)}
+        for (i,key) in keys.enumerated(){let b=button("nav."+key,target:self,action:#selector(press(_:)),symbol:symbols[i]);b.identifier=NSUserInterfaceItemIdentifier(key);b.alignment = .left;buttons.append(b);document.addSubview(b)}
         let scope=label("nav.scope",size:10,color:Palette.muted);document.addSubview(scope)
         let source=wrapping(state.document.isDemo ? L("mode.demo"):state.document.source,size:11);document.addSubview(source)
         let host=button("nav.host",target:self,action:#selector(hostPressed),symbol:"desktopcomputer");host.isBordered=false;host.alignment = .left;document.addSubview(host)
         let settings=button("nav.settings",target:self,action:#selector(settingsPressed),symbol:"gearshape");settings.isBordered=false;settings.alignment = .left;document.addSubview(settings)
         document.arrange={ [weak self] r in
-            title.frame=NSRect(x:16,y:21,width:r.width-28,height:25);subtitle.frame=NSRect(x:16,y:49,width:r.width-28,height:18)
-            for (i,b) in self?.buttons.enumerated() ?? [].enumerated(){b.frame=NSRect(x:10,y:88+CGFloat(i)*34,width:r.width-20,height:29)}
-            scope.frame=NSRect(x:16,y:349,width:r.width-26,height:16);source.frame=NSRect(x:16,y:371,width:r.width-30,height:55)
-            host.frame=NSRect(x:10,y:max(430,r.height-84),width:r.width-20,height:30);settings.frame=NSRect(x:10,y:max(464,r.height-46),width:r.width-20,height:30)
+            let width = max(0, r.width - 32)
+            for (i,b) in self?.buttons.enumerated() ?? [].enumerated() {
+                b.frame=NSRect(x:16,y:10+CGFloat(i)*34,width:width,height:28)
+            }
+            scope.frame=NSRect(x:16,y:260,width:width,height:16)
+            source.frame=NSRect(x:16,y:280,width:width,height:54)
+            host.frame=NSRect(x:16,y:r.height-76,width:width,height:28)
+            settings.frame=NSRect(x:16,y:r.height-42,width:width,height:28)
         };updateSelection();document.needsLayout=true;view.needsLayout=true
     }
-    func updateSelection(){for b in buttons{let selected=b.identifier?.rawValue==state.page;b.contentTintColor=selected ? Palette.accent:Palette.muted;b.layer?.backgroundColor=(selected ? Palette.brand.withAlphaComponent(0.12):.clear).cgColor}}
+    func updateSelection(){for b in buttons{let selected=b.identifier?.rawValue==state.page;b.contentTintColor=selected ? Palette.accent:Palette.muted;(b as? FamilyNameButton)?.selectedBorder = selected ? Palette.brand:nil;b.setAccessibilityValue(selected ? L("family.selected"):nil)}}
     @objc private func press(_ sender:NSButton){navigate?(sender.identifier?.rawValue ?? "graph")}
     @objc private func hostPressed(){navigate?("host")}
     @objc private func settingsPressed(){navigate?("settings")}
@@ -120,12 +122,12 @@ final class MainPanelController:NSViewController,NSTableViewDataSource,NSTableVi
         canvas.onChange={ [weak self] in self?.zoomLabel.stringValue="\(Int((self?.canvas.scale ?? 1)*100)) %" }
         (view as? LayoutView)?.arrange={ [weak self] r in guard let self else{return};let w=r.width-32
             self.heading.frame=NSRect(x:16,y:16,width:w-298,height:29);self.scope.frame=NSRect(x:16,y:48,width:w-298,height:16)
-            open.frame=NSRect(x:r.width-282,y:20,width:142,height:25);reload.frame=NSRect(x:r.width-133,y:20,width:117,height:25)
+            open.frame=NSRect(x:r.width-282,y:18,width:142,height:28);reload.frame=NSRect(x:r.width-133,y:18,width:117,height:28)
             for (i,m) in self.metrics.enumerated(){m.frame=NSRect(x:16+CGFloat(i)*(w+10)/4,y:69,width:(w-30)/4,height:66)}
-            self.coverage.frame=NSRect(x:16,y:143,width:w-180,height:17);save.frame=NSRect(x:r.width-188,y:140,width:172,height:24)
-            self.mode.frame=NSRect(x:16,y:171,width:228,height:25);self.filter.frame=NSRect(x:252,y:171,width:155,height:25);self.search.frame=NSRect(x:max(414,r.width-287),y:171,width:min(271,max(140,r.width-430)),height:25)
+            self.coverage.frame=NSRect(x:16,y:143,width:w-180,height:17);save.frame=NSRect(x:r.width-188,y:139,width:172,height:28)
+            self.mode.frame=NSRect(x:16,y:171,width:228,height:25);self.filter.frame=NSRect(x:252,y:171,width:155,height:25);self.search.frame=NSRect(x:max(414,r.width-287),y:171,width:min(271,max(64,r.width-430)),height:25)
             self.backButton.frame=NSRect(x:16,y:202,width:87,height:24)
-            self.warningCases.frame=NSRect(x:111,y:202,width:max(210,min(340,w-285)),height:25)
+            self.warningCases.frame=NSRect(x:111,y:202,width:max(150,min(340,w-285)),height:25)
             self.pulseButton.frame=NSRect(x:self.warningCases.frame.maxX+12,y:202,width:160,height:24)
             self.criticalBanner.frame=NSRect(x:16,y:229,width:w,height:22)
             let graphTop:CGFloat=self.criticalBanner.isHidden ? 230:254
@@ -137,7 +139,7 @@ final class MainPanelController:NSViewController,NSTableViewDataSource,NSTableVi
             let graphHeight=min(available,preferredAvailable,preferred)
             self.canvas.frame=NSRect(x:16,y:graphTop,width:w,height:graphHeight)
             let footer=graphTop+graphHeight+5
-            self.zoomLabel.frame=NSRect(x:r.width-174,y:footer+4,width:46,height:18);minus.frame=NSRect(x:r.width-206,y:footer,width:27,height:24);plus.frame=NSRect(x:r.width-126,y:footer,width:27,height:24);fit.frame=NSRect(x:r.width-93,y:footer,width:77,height:24)
+            self.zoomLabel.frame=NSRect(x:r.width-174,y:footer+4,width:46,height:18);minus.frame=NSRect(x:r.width-206,y:footer,width:28,height:28);plus.frame=NSRect(x:r.width-126,y:footer,width:28,height:28);fit.frame=NSRect(x:r.width-93,y:footer,width:77,height:28)
             stop.frame=NSRect(x:16,y:footer,width:120,height:24)
             self.activity.frame=NSRect(x:16,y:footer+35,width:w,height:20)
             self.scroll.frame=NSRect(x:16,y:footer+60,width:w,height:max(62,r.height-footer-72))
@@ -326,7 +328,7 @@ final class InspectorController:NSViewController {
 final class MainSplitController:NSSplitViewController {
     let state:AppState;let sidebar:SidebarController;let main:MainPanelController;let inspector:InspectorController
     var navigate:((String)->Void)?
-    private var narrowFamilyWidth=false, inspectorCollapsedForWidth=false
+    private var compactFamilyWidth=false, narrowFamilyWidth=false, inspectorCollapsedForWidth=false, sidebarCollapsedForWidth=false
     init(_ state:AppState){self.state=state;sidebar=SidebarController(state);main=MainPanelController(state);inspector=InspectorController(state);super.init(nibName:nil,bundle:nil)}
     required init?(coder:NSCoder){fatalError()}
     override func viewDidLoad(){super.viewDidLoad();let s=NSSplitViewItem(sidebarWithViewController:SideTabsController(side:"links",regular:sidebar));s.minimumThickness=292;s.maximumThickness=292;s.canCollapse=true
@@ -338,14 +340,26 @@ final class MainSplitController:NSSplitViewController {
     }
     func select(_ id:String){if !state.document.trace(state.chainAnchor).contains(id){if state.graphMode==0{main.recordNavigation()};state.chainAnchor=id};state.selected=id;main.selectedUpdated();if state.graphMode==0{main.updateGraph(fit:false)};inspector.reload();(splitViewItems.last?.viewController as? SideTabsController)?.showRegular()}
     func refresh(){sidebar.reload();main.updateContent();inspector.reload()}
-    func localize(){sidebar.reload();main.build();inspector.reload()}
+    func localize(){
+        sidebar.reload();main.build();inspector.reload()
+        for case let side as SideTabsController in children { side.localize(); side.sync() }
+    }
     func adaptToFamilyWidth(_ width:CGFloat) {
-        let narrow = width < 1260 // 292 + 670 + 292 plus dividers
+        let narrow = width < 1254 + 2 * splitView.dividerThickness
         if splitViewItems.count == 3 {
+            let tooSmall = width < 892 + splitView.dividerThickness
+            if tooSmall && !compactFamilyWidth && !splitViewItems[0].isCollapsed {
+                sidebarCollapsedForWidth = true
+                splitViewItems[0].isCollapsed = true
+            } else if !tooSmall && sidebarCollapsedForWidth {
+                sidebarCollapsedForWidth = false
+                splitViewItems[0].isCollapsed = false
+            }
+            compactFamilyWidth = tooSmall
             let inspectorMinimum=splitViewItems[2].minimumThickness
             let dividerBudget=2*splitView.dividerThickness
             splitViewItems[1].minimumThickness = narrow
-                ? min(670,max(600,width-inspectorMinimum-dividerBudget))
+                ? min(670,max(500,width-inspectorMinimum-dividerBudget))
                 : 670
         }
         guard splitViewItems.count == 3, narrow != narrowFamilyWidth else { return }
@@ -358,6 +372,7 @@ final class MainSplitController:NSSplitViewController {
         }
     }
     func toggleSidebar() {
+        sidebarCollapsedForWidth = false
         if narrowFamilyWidth && splitViewItems[0].isCollapsed {
             splitViewItems[2].isCollapsed = true; inspectorCollapsedForWidth = false
         }
@@ -365,7 +380,7 @@ final class MainSplitController:NSSplitViewController {
     }
     func toggleInspector() {
         inspectorCollapsedForWidth = false
-        if narrowFamilyWidth && splitViewItems[2].isCollapsed { splitViewItems[0].isCollapsed = true }
+        if narrowFamilyWidth && splitViewItems[2].isCollapsed { sidebarCollapsedForWidth = false; splitViewItems[0].isCollapsed = true }
         splitViewItems[2].isCollapsed.toggle()
     }
 }
