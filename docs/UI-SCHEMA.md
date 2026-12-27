@@ -64,5 +64,9 @@ its column is visible: selecting the regular tab, collapsing the column or hidin
 **View → Showbox tab left/right** hide a row per side (stored per side with the selected tab); the
 regular content then fills the column without a gap. Feed: `AGENT_AUTHORITY_SHOWBOX_BASE_URL` (default
 the same public Showbox server as ThreadDesk; empty switches the tabs off; https only).
+The Family program inside has the tabs Program, Films (one random demo a minute: general ones and those
+about Agent Authority), Help, News and Extras; campaigns are requested only while Program is open. A new
+selection switches the right side from the Showbox to Details. News sources under `github.com/landjunge`
+open in the default browser; every other link is refused.
 Verified by `ShowboxTabsTests` (address rules, whitelist, lifecycle, setting, wrapping); the live feed
 and the on-screen look are accepted by the owner.

@@ -1,5 +1,6 @@
 import AppKit
 import AuthorityCore
+import UniformTypeIdentifiers
 import WebKit
 
 /// Showbox tabs for the two side columns (family design #811, work plan 7bb627e45ec3, design
@@ -13,6 +14,10 @@ enum ShowboxPanelConfig {
     static let files: [String: String] = [
         "panel.html": "text/html", "panel.js": "text/javascript",
         "showbox.mjs": "text/javascript", "showbox.css": "text/css",
+        "family-story.mjs": "text/javascript", "showbox-family.mjs": "text/javascript", "showbox-family.css": "text/css",
+        "showbox-demos.mjs": "text/javascript", "showbox-ablaeufe.mjs": "text/javascript",
+        "showbox-drahtgitter.mjs": "text/javascript", "showbox-gefechte.mjs": "text/javascript",
+        "family-news.json": "application/json", "hilfe-agent-authority.json": "application/json",
     ]
     static let sides = ["links", "rechts"]
 
@@ -35,11 +40,18 @@ enum ShowboxPanelConfig {
         return components.url
     }
 
+    /// The only links the panel hands to the default browser: Family sources on GitHub.
+    static func isFamilySource(_ url: URL?) -> Bool {
+        guard let url, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        return parts.scheme == "https" && parts.host == "github.com" && parts.port == nil
+            && parts.user == nil && parts.password == nil && parts.path.hasPrefix("/landjunge/")
+    }
+
     /// The page may talk to the feed origin only; everything else stays inside its own scheme.
     static func contentSecurityPolicy(base: URL) -> String {
         let origin = "\(base.scheme ?? "https")://\(base.host ?? "")" + (base.port.map { ":\($0)" } ?? "")
         return "default-src 'none'; script-src \(scheme):; style-src \(scheme): 'unsafe-inline'; "
-            + "img-src \(scheme): blob: data: \(origin); media-src blob: \(origin); connect-src \(origin); "
+            + "img-src \(scheme): blob: data: \(origin); media-src blob: \(origin); connect-src https://raw.githubusercontent.com/landjunge/KirasShowbox/main/stories/agent-authority/ \(scheme): \(origin); "
             + "base-uri 'none'; form-action 'none'"
     }
 }
@@ -82,8 +94,9 @@ func showboxResourceDirectory() -> URL? {
 
 /// One loaded player. Creating the view loads the page, `unload()` destroys it again (stops polling).
 @MainActor
-final class ShowboxPanelView: NSView, WKNavigationDelegate {
+final class ShowboxPanelView: NSView, WKNavigationDelegate, WKUIDelegate {
     private(set) var webView: WKWebView?
+    var openSource: (URL) -> Void = { NSWorkspace.shared.open($0) }
     let side: String
     init(side: String) { self.side = side; super.init(frame: .zero) }
     required init?(coder: NSCoder) { fatalError() }
@@ -93,10 +106,14 @@ final class ShowboxPanelView: NSView, WKNavigationDelegate {
     func load(base: URL, language: String, directory: URL? = showboxResourceDirectory()) {
         guard webView == nil, let url = ShowboxPanelConfig.panelURL(side: side, base: base, language: language) else { return }
         let configuration = WKWebViewConfiguration()
+        configuration.userContentController.addScriptMessageHandler(StoryChapter("agent-authority") { message in
+            message.webView?.url == url && message.frameInfo.request.url == url
+        }, contentWorld: .page, name: "storyChapter")
         configuration.setURLSchemeHandler(ShowboxSchemeHandler(directory: directory, base: base),
                                           forURLScheme: ShowboxPanelConfig.scheme)
         let view = WKWebView(frame: bounds, configuration: configuration)
         view.navigationDelegate = self
+        view.uiDelegate = self
         view.setValue(false, forKey: "drawsBackground")
         view.autoresizingMask = [.width, .height]
         addSubview(view); webView = view
@@ -108,10 +125,22 @@ final class ShowboxPanelView: NSView, WKNavigationDelegate {
     }
 
     /// The page may only stay inside its own scheme; links and redirects are refused.
+    /// A click on a news source opens in the default browser instead.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                              decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let url = action.request.url
+        if action.targetFrame == nil, action.navigationType == .linkActivated,
+           let url, ShowboxPanelConfig.isFamilySource(url) { openSource(url) }
         decisionHandler(url?.scheme == ShowboxPanelConfig.scheme && url?.host == ShowboxPanelConfig.host ? .allow : .cancel)
+    }
+
+    /// The panel's only file field takes the user's own MP3.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        guard frame.isMainFrame, let window else { completionHandler(nil); return }
+        let dialog = NSOpenPanel()
+        dialog.allowedContentTypes = [.mp3]
+        dialog.beginSheetModal(for: window) { answer in completionHandler(answer == .OK ? dialog.urls : nil) }
     }
 }
 
@@ -139,7 +168,7 @@ final class SideTabsController: NSViewController {
     private var enabledKey: String { "showbox.\(side).enabled" }
     private var tabKey: String { "showbox.\(side).tab" }
     var isEnabled: Bool { base != nil && defaults.object(forKey: enabledKey) as? Bool != false }
-    var showboxSelected: Bool { isEnabled && defaults.string(forKey: tabKey) == "showbox" }
+    var showboxSelected: Bool { isEnabled && (defaults.string(forKey: tabKey) ?? "showbox") == "showbox" }
     var tabRowVisible: Bool { !tabs.isHidden }
     var player: ShowboxPanelView { panel }
     private var columnVisible = true
@@ -179,6 +208,13 @@ final class SideTabsController: NSViewController {
         sync()
     }
 
+    /// A new selection shows its details, even while the Showbox covers them.
+    func showRegular() {
+        guard showboxSelected else { return }
+        defaults.set("main", forKey: tabKey)
+        sync()
+    }
+
     /// Show the right tab and make the player exist exactly while it is selected and its column visible.
     func sync() {
         guard isViewLoaded else { return }
@@ -193,4 +229,49 @@ final class SideTabsController: NSViewController {
     }
 
     deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+}
+
+// A panel can only read its own continuation and mark the next chapter.
+// No URLs, file names, user content or app launches are accepted from JavaScript.
+@MainActor
+private final class StoryChapter: NSObject, WKScriptMessageHandlerWithReply {
+    let product: String
+    let owns: (WKScriptMessage) -> Bool
+    init(_ product: String, owns: @escaping (WKScriptMessage) -> Bool) {
+        self.product = product
+        self.owns = owns
+    }
+
+    func userContentController(_ controller: WKUserContentController,
+                               didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        let routes = ["kirabridge":"threaddesk", "threaddesk":"kiros", "kiros":"tollgate",
+                      "tollgate":"4allpass", "4allpass":"agent-authority", "agent-authority":"blockdesign"]
+        guard message.frameInfo.isMainFrame, owns(message),
+              let target = routes[product], let op = message.body as? String else {
+            replyHandler(false, nil)
+            return
+        }
+        let base = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/KirasShowbox")
+        do {
+            if op == "complete" {
+                try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+                try Data(UUID().uuidString.utf8).write(to: base.appendingPathComponent(target), options: .atomic)
+                replyHandler(true, nil)
+                return
+            }
+            if op == "read" {
+                let file = try FileHandle(forReadingFrom: base.appendingPathComponent(product))
+                defer { try? file.close() }
+                let data = try file.read(upToCount: 37) ?? Data()
+                if let token = String(data: data, encoding: .utf8), token.count <= 36,
+                   !token.isEmpty, token.allSatisfy({ $0.isHexDigit || $0 == "-" }) {
+                    replyHandler(token, nil)
+                    return
+                }
+            }
+        } catch { /* No pending chapter or local storage unavailable. */ }
+        replyHandler(false, nil)
+    }
 }

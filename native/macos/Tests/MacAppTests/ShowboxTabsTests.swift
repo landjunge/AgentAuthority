@@ -34,7 +34,7 @@ final class ShowboxTabsTests: XCTestCase {
         XCTAssertEqual(url?.host, "panel")
         XCTAssertTrue(url?.absoluteString.contains("seite=rechts") == true && url?.absoluteString.contains("lang=en") == true)
         let policy = ShowboxPanelConfig.contentSecurityPolicy(base: feed)
-        XCTAssertTrue(policy.contains("connect-src https://example.test;") && policy.contains("default-src 'none'"))
+        XCTAssertTrue(policy.contains("connect-src https://raw.githubusercontent.com/landjunge/KirasShowbox/main/stories/agent-authority/ aa-showbox: https://example.test;") && policy.contains("default-src 'none'"))
     }
 
     func testSchemeHandlerServesOnlyTheFixedBundledFiles() throws {
@@ -57,7 +57,7 @@ final class ShowboxTabsTests: XCTestCase {
         let store = defaults()
         let left = controller("links", store, base: feed)
         XCTAssertTrue(left.tabRowVisible)
-        XCTAssertFalse(left.player.isLoaded, "nothing loads before the Showbox tab is selected")
+        XCTAssertTrue(left.player.isLoaded, "first visit opens the introduction")
         store.set("showbox", forKey: "showbox.links.tab"); left.sync()
         XCTAssertTrue(left.player.isLoaded)
         XCTAssertTrue(left.regular.view.isHidden)
@@ -83,6 +83,16 @@ final class ShowboxTabsTests: XCTestCase {
         right.view.layoutSubtreeIfNeeded()
         XCTAssertEqual(right.regular.view.frame.minY, 0, "no gap where the tab row was")
         XCTAssertTrue(left.tabRowVisible, "the other side is unaffected")
+    }
+
+    func testANewSelectionBringsTheDetailsInFrontOfTheShowbox() {
+        let store = defaults(), right = controller("rechts", store, base: feed)
+        store.set("showbox", forKey: "showbox.rechts.tab"); right.sync()
+        XCTAssertTrue(right.regular.view.isHidden)
+        right.showRegular()
+        XCTAssertFalse(right.regular.view.isHidden)
+        XCTAssertFalse(right.player.isLoaded)
+        XCTAssertTrue(right.tabRowVisible)
     }
 
     func testWithoutAFeedAddressNoTabsAppear() {

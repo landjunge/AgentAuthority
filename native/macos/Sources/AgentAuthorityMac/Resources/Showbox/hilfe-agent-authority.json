@@ -1,0 +1,159 @@
+{
+  "app": "agent-authority",
+  "name": "Agent Authority",
+  "kurz": "Eine Mac-App, die beobachtet und belegt, wer einem Agenten welche Rechte weitergegeben hat. Sie vergibt selbst keine Rechte.",
+  "stand": "Agent Authority (Lab) origin/master d4cdaa2",
+  "quelle": "native/macos/Sources/AgentAuthorityMac/*.swift, AuthorityCore/Resources/Strings.json",
+  "gruppen": [
+    {
+      "titel": "Quelle und Darstellung",
+      "eintraege": [
+        {
+          "name": "Quelle öffnen … (⌘O)",
+          "ort": "Menü, Leerzustand „Lokale Quelle öffnen“",
+          "zweck": "Liest eine lokale Beobachtungsquelle nur lesend ein.",
+          "bedienung": "⌘O, Quelle wählen, Aufnahme bestätigen („Quelle nur lesend aufnehmen“). Abbrechen ist möglich.",
+          "ergebnis": "Der Graph zeigt die Beobachtungen. Fehlt die Python-Laufzeit, fordert die App dich auf, sie in den Einstellungen zu wählen.",
+          "status": "bedingt",
+          "hinweis": "Braucht Python 3.12 oder neuer. Die Aufnahme bricht bei Zeit- oder Ausgabegrenzen ab.",
+          "beleg": "Strings.json: source.*, settings.runtime"
+        },
+        {
+          "name": "Beispieldaten · 50 Agenten",
+          "ort": "Menü „Darstellung“",
+          "zweck": "Lädt synthetische Beispieldaten, damit du die App ohne eigene Quelle ausprobieren kannst.",
+          "bedienung": "Menüpunkt wählen.",
+          "ergebnis": "Ein Banner kennzeichnet: BEISPIELDATEN · KEINE LIVE-MESSUNG.",
+          "status": "demo",
+          "tipp": "Beispieldaten zeigen die Bedienung. Sie sind keine Aussage über echte Agenten.",
+          "beleg": "main.swift: mode.demo → loadDemo"
+        },
+        {
+          "name": "Seitenleiste · Inspector (⌘I)",
+          "ort": "Werkzeugleiste",
+          "zweck": "Blendet die Seitenleiste und den Inspector ein oder aus.",
+          "bedienung": "Symbol anklicken oder ⌘I.",
+          "ergebnis": "Mehr Platz für den Graphen.",
+          "status": "ok",
+          "beleg": "main.swift: toolbar.sidebar, toolbar.inspector"
+        },
+        {
+          "name": "Magnet",
+          "ort": "Werkzeugleiste",
+          "zweck": "Familienfenster bewegen sich gemeinsam.",
+          "bedienung": "Anklicken. Der Tooltip nennt den Zustand: an, aus oder nicht verfügbar.",
+          "ergebnis": "Bei „an“ ziehst du ein Fenster und die anderen folgen.",
+          "status": "bedingt",
+          "hinweis": "Kann „nicht verfügbar“ sein, dann bleibt der Knopf wirkungslos.",
+          "beleg": "main.swift: toggleMagnet, toolbar.magnetUnavailable"
+        },
+        {
+          "name": "Einstellungen (⌘,)",
+          "ort": "Werkzeugleiste und App-Menü",
+          "zweck": "Wählt Sprache (System, Deutsch, English), Darstellung (System, Dunkel, Hell) und den Python-Interpreter.",
+          "bedienung": "Werte im Auswahlmenü ändern. „Interpreter auswählen …“ öffnet einen Dateidialog.",
+          "ergebnis": "Wirkt sofort. Die Einstellungen gehören nur zu Agent Authority.",
+          "status": "ok",
+          "beleg": "main.swift: settings, languageChanged, themeChanged, choosePython"
+        },
+        {
+          "name": "Tastatur & Nachweisgrenzen",
+          "ort": "Menü „Hilfe“ (?)",
+          "zweck": "Zeigt die Kürzel und die Grenzen dessen, was die App belegt.",
+          "bedienung": "Menüpunkt wählen, „Schließen“.",
+          "ergebnis": "Ein Dialog nennt ⌘O, ⌘F, Tab/Pfeile/Enter, +/−, 0 und Rechtsklick.",
+          "status": "ok",
+          "beleg": "main.swift: shortcuts, help.body"
+        }
+      ]
+    },
+    {
+      "titel": "Graph und Liste",
+      "eintraege": [
+        {
+          "name": "Kette · Agenten · Gruppen",
+          "ort": "Umschalter über dem Graphen",
+          "zweck": "Wechselt die Ansicht: Nachweiskette, einzelne Agenten oder zusammengefasste Gruppen.",
+          "bedienung": "Segment anklicken.",
+          "ergebnis": "Graph und Tabelle zeigen die gewählte Sicht.",
+          "status": "ok",
+          "beleg": "Controllers.swift: modeChanged"
+        },
+        {
+          "name": "Filter: Alle Zustände · Nachweise fehlen · Beobachtet / belegt",
+          "ort": "Auswahlmenü über dem Graphen",
+          "zweck": "Zeigt nur Knoten mit passendem Belegzustand.",
+          "bedienung": "Eintrag wählen.",
+          "ergebnis": "Die Zählung „n sichtbar · m insgesamt“ ändert sich. Ohne Treffer steht ein Hinweis, Suche und Filter zu prüfen.",
+          "status": "ok",
+          "beleg": "Controllers.swift: filter"
+        },
+        {
+          "name": "Suche (⌘F)",
+          "ort": "Suchfeld über dem Graphen",
+          "zweck": "Sucht nach Agent, PID oder Evidence.",
+          "bedienung": "⌘F, tippen.",
+          "ergebnis": "Nur passende Knoten bleiben sichtbar.",
+          "status": "ok",
+          "beleg": "Controllers.swift: search"
+        },
+        {
+          "name": "Einpassen (0) · Vergrößern · Verkleinern",
+          "ort": "Menü „Darstellung“, Tasten 0, +, −",
+          "zweck": "Steuert den Ausschnitt des Graphen.",
+          "bedienung": "Taste 0 passt alles ins Fenster ein. + und − zoomen.",
+          "ergebnis": "Der Zoomwert ändert sich.",
+          "status": "ok",
+          "beleg": "Strings.json: button.fit / zoomIn / zoomOut"
+        },
+        {
+          "name": "Rechtsklick auf einen Knoten",
+          "ort": "Graph",
+          "zweck": "Kontextaktionen: Kette fokussieren, Referenz kopieren, bei Gruppen „Gruppe öffnen“.",
+          "bedienung": "Rechtsklick auf den Knoten.",
+          "ergebnis": "Fokus auf die Kette, die Referenz liegt in der Zwischenablage, oder die Gruppe klappt auf.",
+          "status": "ok",
+          "beleg": "GraphCanvas.swift: Kontextmenü"
+        },
+        {
+          "name": "Knoten oder Tabellenzeile auswählen",
+          "ort": "Graph und Tabelle",
+          "zweck": "Zeigt Details im Inspector.",
+          "bedienung": "Klicken, oder per Tab, Pfeiltasten und Enter wählen. Über einem Knoten zeigt ein Tooltip Name, Art und Status.",
+          "ergebnis": "Der Inspector lädt den Knoten. Reiter „Nachweiskette“ und „Rohdaten“ wechseln die Sicht.",
+          "status": "ok",
+          "tipp": "Ein Klick auf einen Eintrag in der Kette springt zu diesem Knoten.",
+          "beleg": "Controllers.swift: chainPressed, tabChanged"
+        }
+      ]
+    },
+    {
+      "titel": "Warnanzeige",
+      "eintraege": [
+        {
+          "name": "Warnpulsieren",
+          "ort": "Kontrollkästchen über dem Graphen",
+          "zweck": "Lässt Warnknoten pulsieren.",
+          "bedienung": "Haken setzen oder entfernen.",
+          "ergebnis": "Die Bewegung folgt deiner Wahl. Die macOS-Einstellung „Bewegung reduzieren“ hat immer Vorrang.",
+          "status": "ok",
+          "beleg": "Controllers.swift: pulseChanged, warning.motionHint"
+        },
+        {
+          "name": "Synthetische Warn-Demo · 6 Fälle",
+          "ort": "Auswahlmenü der Warnfälle",
+          "zweck": "Zeigt sechs erfundene Fälle, wie die Warnanzeige aussieht: Hinweis, Aufmerksamkeit, Warnung, Kritisch, Nicht beurteilbar, Keine Warnung.",
+          "bedienung": "Fall wählen. Eine rote Meldung „UI-Demo: Kritisch bei AA-003“ führt zu den Details.",
+          "ergebnis": "Details zu Knoten, Beziehung, Zeitpunkt, Quelle und Belegverweis. Jeder Fall trägt die Kennzeichnung „UI-Demo“.",
+          "status": "demo",
+          "hinweis": "Synthetisch. Es ist keine Risikoerkennung und kein reales Ereignis. Warnfarben sind unabhängig von den Nachweisfarben.",
+          "beleg": "UIWarnings.swift, Strings.json: warning.*"
+        }
+      ]
+    }
+  ],
+  "grenzen": [
+    "Geprüft wurden Quellcode und Textkatalog der Mac-App. Sie wurde nicht gestartet.",
+    "Bericht öffnen, Nachweise exportieren, der macOS-Testhost und die Showbox-Tabs sind hier nicht einzeln beschrieben."
+  ]
+}
