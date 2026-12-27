@@ -1,0 +1,59 @@
+name: Private-use Intel macOS package
+on:
+  push:
+    branches: ['package/intel-local-4f58227']
+    paths: ['.github/workflows/package-intel-local.yml']
+permissions:
+  contents: read
+concurrency:
+  group: agent-authority-intel-4f58227eec83f81f0309a97d5ef8b890aa7e31d9
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      SOURCE_SHA: '4f58227eec83f81f0309a97d5ef8b890aa7e31d9'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '4f58227eec83f81f0309a97d5ef8b890aa7e31d9'
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Verify clean exact source and Intel runner
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$(uname -m)" = x86_64
+      - name: Build documented AppKit package from exact source
+        run: |
+          set -eu
+          python native/macos/scripts/fetch_runtime.py
+          python native/macos/scripts/build_app.py --output "$RUNNER_TEMP/aa-package"
+      - name: Verify and archive for local installation only
+        run: |
+          set -eu
+          APP="$RUNNER_TEMP/aa-package/Agent Authority.app"
+          test "$(lipo -archs "$APP/Contents/MacOS/AgentAuthorityMac")" = x86_64
+          codesign --verify --deep --strict "$APP"
+          python - "$RUNNER_TEMP/aa-package/build-manifest.json" "$SOURCE_SHA" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          assert data["engine_sha"] == sys.argv[2]
+          assert data["runtime_included"] is True
+          assert data["collector_activated"] is False
+          PY
+          mkdir -p "$RUNNER_TEMP/aa-artifact"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/aa-artifact/Agent-Authority-Intel.zip"
+          cp "$RUNNER_TEMP/aa-package/build-manifest.json" "$RUNNER_TEMP/aa-artifact/"
+          (cd "$RUNNER_TEMP/aa-artifact" && shasum -a 256 Agent-Authority-Intel.zip build-manifest.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Authority-Intel-4f58227
+          path: ${{ runner.temp }}/aa-artifact
+          if-no-files-found: error
+          retention-days: 7
