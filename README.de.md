@@ -66,9 +66,15 @@ Wenn du selbst eine Auswertung einrichten möchtest, findest du die einzelnen Sc
 <!-- family-discovery-v1 -->
 ## Einstieg
 
-**Sieh nach, was eine KI getan haben will und welche Belege es dafür gibt.**
+**Können einzeln erlaubte, für sich harmlos wirkende Handlungen verschiedener KI-Agenten gemeinsam zu einem gefährlichen oder verbotenen Ergebnis führen? Und mit wie wenig Information lässt sich das erkennen?**
 
-Agent Authority ist wie ein Prüfprotokoll für KI-Arbeit. Wenn ein Agent meldet, dass ein Auftrag fertig ist, kannst du seine Meldung und die verlinkten Belege prüfen. Die Meldung allein beweist noch nicht, dass die Arbeit erfolgreich war. Agent Authority beobachtet nur. Es führt keine Befehle aus, erteilt keine Freigaben und entscheidet nicht über Kosten.
+Agent Authority entstand aus dieser Forschungsfrage, nicht aus der Idee, ein Monitoring-Dashboard zu bauen. Die Forschung ging den umgekehrten Weg: mit möglichst wenigen Informationen über Handlungen und ihre Zusammenhänge beginnen und untersuchen, welche zusätzlichen Informationen tatsächlich notwendig sind, um eine gefährliche Kombination zu erkennen. Während herkömmliches Monitoring häufig mit dem Sammeln von Ablaufdaten und Telemetrie beginnt, stehen hier Datensparsamkeit und die gemeinsame Wirkung mehrerer Handlungen im Mittelpunkt. Der experimentelle Kompositionsmonitor arbeitete mit deterministischen Regeln, ohne Sprachmodell im vertrauenswürdigen Entscheidungskern.
+
+Erst im Verlauf der Forschung entwickelte sich daraus Monitoring als praktische Anwendung. Heute ist Agent Authority ein rein lesender Beobachter: Ausgewählte Metadaten, Zusammenhänge und Belegreferenzen machen gemeldete Handlungen und Ergebnisse überprüfbar. Das Programm führt keine Befehle aus, erteilt keine Rechte, entscheidet nicht über Budgets und garantiert nicht, dass gefährliche Handlungen verhindert werden.
+
+**Was wissen wir bisher?** In einer modellierten Laborreihe erkannte der experimentelle Monitor neun von zehn Zielfällen, ohne Fehlalarm in 28 Kontrollfällen. Das sind begrenzte Versuchsergebnisse, kein Nachweis für die Wirksamkeit im produktiven Einsatz. Ob der Ansatz in realen, unterschiedlichen Multi-Agenten-Abläufen zuverlässig funktioniert, ist noch offen.
+
+[Ursprüngliche Forschungsfrage und Technikreferenz](docs/README-REFERENCE-20261130.md#research-question) · [Ergebnisse der Konvergenz-Testreihe](docs/CONVERGENCE-BATTERY-v1-RESULTS.md) · [Forschungsmethode](docs/RESEARCH-METHOD.md)
 
 In der Family sollen die Belege zum selben Auftrag und zur selben Sitzung gehören, die auch die anderen Tools kennen. Die lokale Vorschau kannst du heute mit Beispieldaten ausprobieren. Der durchgängige Einsatz mit den anderen Tools ist noch in Entwicklung.
 
