@@ -113,3 +113,7 @@ selection switches the right side from the Showbox to Details. News sources unde
 open in the default browser; every other link is refused.
 Verified by `ShowboxTabsTests` (address rules, whitelist, lifecycle, setting, wrapping); the live feed
 and the on-screen look are accepted by the owner.
+
+### Family device identity
+
+On activation the native Mac host asks the registered local KiraBridge process for this app’s confirmed account and device IDs. The application menu shows the short account ID only on success. Its tooltip contains both IDs. Focus loss discards the binding. This is display context only. Each privileged operation still requires a server-side grant. No separate pairing or provider login.
