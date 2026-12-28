@@ -66,9 +66,15 @@ To set up your own review, follow the [installation instructions](#installation)
 <!-- family-discovery-v1 -->
 ## Start here
 
-**See what an AI reports doing and what evidence supports it.**
+**Can individually authorized, seemingly harmless actions by different AI agents combine into a dangerous or forbidden outcome? How little information is needed to recognize that outcome?**
 
-Think of Agent Authority as an inspection log for AI work. If an agent says a task is done, you can review its report and the evidence referenced there. A report alone is not proof that the work succeeded. Agent Authority observes; it does not run commands, grant access or set budgets.
+Agent Authority began with this research question, not with the idea of building a monitoring dashboard. The research took the reverse approach: start with minimal information about actions and their relationships, then investigate which additional information is actually needed to detect a dangerous combination. Unlike conventional observability, which often starts with collecting traces and telemetry, this approach puts data minimization and cumulative effects at the center. The experimental composition monitor used deterministic rules without a language model in its trusted decision core.
+
+Monitoring emerged later as a practical application of the research. Today Agent Authority is a read-only observer: it reads selected metadata, relationships and evidence references to make reported actions and task outcomes reviewable. It does not execute commands, grant access, set budgets or guarantee that dangerous actions will be prevented.
+
+**What is known so far?** In one modeled laboratory series, the experimental monitor detected nine of ten target cases, with no false alarms in 28 control cases. These are limited experimental results, not proof of effectiveness in production. Whether the approach works reliably across real, heterogeneous multi-agent workflows remains an open question.
+
+[Original research question and technical reference](docs/README-REFERENCE-20261130.md#research-question) · [Convergence battery results](docs/CONVERGENCE-BATTERY-v1-RESULTS.md) · [Research method](docs/RESEARCH-METHOD.md)
 
 In the Family, it's meant to connect evidence to the same task and session that the other tools know about. You can try the read-only local preview with example data now. The end-to-end integration is still in development.
 
