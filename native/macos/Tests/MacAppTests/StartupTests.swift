@@ -1,69 +1,61 @@
 import AppKit
-import XCTest
 import AuthorityCore
+import SwiftUI
+import XCTest
+
 @testable import AgentAuthorityMac
 
 final class StartupTests: XCTestCase {
-    func testPassiveDiagnosticsDoNotLoadOrBuildMissingViews() {
-        _ = NSApplication.shared
-        let app = AppDelegate()
-        app.split = MainSplitController(app.state)
-        XCTAssertFalse(app.split.isViewLoaded)
-        XCTAssertFalse(app.split.main.isViewLoaded)
-        let record = app.normalUIState()
-        XCTAssertEqual(record["main_loaded"] as? Bool, false)
-        XCTAssertEqual(record["canvas_attached"] as? Bool, false)
-        XCTAssertFalse(app.split.isViewLoaded)
-        XCTAssertFalse(app.split.main.isViewLoaded)
+  func testPassiveDiagnosticsDoNotCreateWindow() {
+    _ = NSApplication.shared
+    let app = AppDelegate()
+    let state = app.normalUIState()
+    XCTAssertEqual(state["main_loaded"] as? Bool, false)
+    XCTAssertEqual(state["canvas_attached"] as? Bool, false)
+    XCTAssertNil(app.familyContent)
+  }
+  func testEmptySourceAndFilteredDemoRemainDistinguishable() {
+    let state = AppState()
+    state.document = GraphDocument(source: "empty-real")
+    state.graphMode = 0
+    state.build()
+    XCTAssertEqual(state.canvas.emptyMessage, L("graph.sourceEmpty"))
+    XCTAssertEqual(state.demoCaseCount, 0)
+    state.document = DemoData.make()
+    state.graphMode = 2
+    state.query = "no-matching-node-xyz"
+    state.build()
+    XCTAssertEqual(state.canvas.emptyMessage, L("graph.filteredEmpty"))
+    XCTAssertEqual(state.demoCaseCount, 6)
+  }
+  func testHostedWindowAndNavigation() throws {
+    _ = NSApplication.shared
+    let app = AppDelegate()
+    let model = app.state
+    model.build()
+    let host = NSHostingController(rootView: Workspace(model: model, app: app))
+    let window = NSWindow(contentViewController: host)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    for size in [
+      NSSize(width: 1680, height: 960), NSSize(width: 820, height: 600),
+      NSSize(width: 1150, height: 700),
+    ] {
+      window.setContentSize(size)
+      host.view.layoutSubtreeIfNeeded()
+      XCTAssertTrue(model.canvas.window === window)
+      XCTAssertGreaterThanOrEqual(model.canvas.bounds.height, 100)
+      XCTAssertGreaterThan(model.canvas.bounds.width, 500)
+      XCTAssertFalse(model.canvas.displayNodes.isEmpty)
+      XCTAssertEqual(model.metrics.count, 4)
     }
-
-    func testInitialViewLoadsGraphWithoutExplicitRebuild() {
-        _ = NSApplication.shared
-        let state = AppState()
-        let main = MainPanelController(state)
-        let root = main.view
-        root.frame = NSRect(x: 0, y: 0, width: 1000, height: 780)
-        root.layoutSubtreeIfNeeded()
-        XCTAssertTrue(main.canvas.superview === root)
-        XCTAssertFalse(main.canvas.displayNodes.isEmpty)
-        XCTAssertGreaterThan(main.canvas.bounds.width, 600)
-        XCTAssertGreaterThan(main.canvas.bounds.height, 100)
-        XCTAssertEqual(main.demoCaseCount, 6)
-    }
-
-    func testEmptySourceAndFilteredDemoRemainDistinguishable() {
-        _ = NSApplication.shared
-        let state = AppState()
-        state.document = GraphDocument(source: "empty-real")
-        state.selected = ""; state.graphMode = 0
-        let main = MainPanelController(state)
-        _ = main.view
-        XCTAssertTrue(main.canvas.displayNodes.isEmpty)
-        XCTAssertEqual(main.canvas.emptyMessage, L("graph.sourceEmpty"))
-        XCTAssertFalse(main.state.document.isDemo)
-        XCTAssertEqual(main.demoCaseCount, 0)
-        state.document = DemoData.make()
-        state.graphMode = 2; state.query = "no-matching-node-xyz"
-        main.build()
-        XCTAssertTrue(main.canvas.displayNodes.isEmpty)
-        XCTAssertEqual(main.canvas.emptyMessage, L("graph.filteredEmpty"))
-    }
-
-    func testNormalAppLaunchAndSidebarNavigationWithoutDiagnosticRebuild() {
-        _ = NSApplication.shared
-        let app = AppDelegate()
-        app.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
-        defer { app.window.close(); if let observer = app.observer { NotificationCenter.default.removeObserver(observer) } }
-        let main = app.split.main
-        XCTAssertFalse(main.canvas.displayNodes.isEmpty)
-        XCTAssertGreaterThan(main.canvas.bounds.width, 600)
-        XCTAssertGreaterThan(main.canvas.bounds.height, 100)
-        app.navigate("overview")
-        app.navigate("graph")
-        XCTAssertFalse(main.canvas.displayNodes.isEmpty)
-        XCTAssertTrue(main.canvas.superview === main.view)
-        XCTAssertTrue(main.canvas.scale.isFinite)
-        XCTAssertTrue(main.canvas.offset.x.isFinite)
-        XCTAssertTrue(main.canvas.offset.y.isFinite)
-    }
+    model.query = "agent"
+    model.selected = "agent-007"
+    model.canvas.scale = 0.75
+    let before = model.navigationSnapshot()
+    app.navigate("agents")
+    XCTAssertTrue(model.rows.allSatisfy { $0.kind == .agent || $0.kind == .identity })
+    app.navigate("graph")
+    XCTAssertEqual(model.navigationSnapshot(), before)
+  }
 }

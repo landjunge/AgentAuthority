@@ -17,7 +17,7 @@ for key, pair in catalog.items():
         errors.append("Placeholder mismatch: " + key)
 for path in (ROOT / "Sources").rglob("*.swift"):
     text = path.read_text(encoding="utf-8")
-    for key in re.findall(r'(?:L|label|button)\("([a-zA-Z0-9_.]+)"', text):
+    for key in re.findall(r'(?:\bL|label|button)\("([a-zA-Z0-9_.]+)"', text):
         if key.endswith("."):
             continue
         if key not in catalog:

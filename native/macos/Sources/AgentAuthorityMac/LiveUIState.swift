@@ -14,9 +14,9 @@ extension AppDelegate {
         }
     }
     func normalUIState() -> [String: Any] {
-        let canvas = self.split.main.canvas
+        let canvas = self.state.canvas
         let state = self.state
-        let snapshot = self.split.main.navigationSnapshot()
+        let snapshot = self.state.navigationSnapshot()
         let record: [String: Any] = [
             "schema": "agent-authority-live-ui-state-v1",
             "time": Date().timeIntervalSince1970,
@@ -27,14 +27,14 @@ extension AppDelegate {
             "source_nodes": state.document.nodes.count,
             "display_nodes": canvas.displayNodes.map(\.id),
             "last_draw_visible_count": canvas.visibleCount,
-            "main_loaded": self.split.main.isViewLoaded,
-            "canvas_attached": self.split.main.isViewLoaded && canvas.superview === self.split.main.view,
+            "main_loaded": self.familyContent?.isViewLoaded == true,
+            "canvas_attached": canvas.window != nil,
             "canvas_frame": NSStringFromRect(canvas.frame),
             "canvas_bounds": NSStringFromRect(canvas.bounds),
             "visible_rect": NSStringFromRect(canvas.visibleRect),
             "canvas_hidden": canvas.isHiddenOrHasHiddenAncestor,
-            "main_frame": self.split.main.isViewLoaded ? NSStringFromRect(self.split.main.view.frame) : "not loaded",
-            "split_frames": self.split.isViewLoaded ? self.split.splitView.subviews.map { NSStringFromRect($0.frame) } : [],
+            "main_frame": self.familyContent?.isViewLoaded == true ? NSStringFromRect(self.familyContent!.view.frame) : "not loaded",
+            "split_frames": self.window?.contentView?.subviews.map { NSStringFromRect($0.frame) } ?? [],
             "window_visible": self.window?.isVisible ?? false,
             "window_minimized": self.window?.isMiniaturized ?? false,
             "window_title": self.window?.title ?? "",
@@ -43,12 +43,12 @@ extension AppDelegate {
                 "query": snapshot.query, "groups": snapshot.expandedGroups.sorted(),
                 "zoom": snapshot.zoom, "pan_x": snapshot.panX, "pan_y": snapshot.panY],
             "history_count": state.history.count,
-            "back_enabled": self.split.main.backEnabled,
-            "demo_cases": self.split.main.demoCaseCount,
+            "back_enabled": self.state.backEnabled,
+            "demo_cases": self.state.demoCaseCount,
             "pulse_enabled": canvas.pulseEnabled,
             "reduce_motion": canvas.reduceMotion,
             "pulse_layers": canvas.activePulseCount,
-            "critical_message_visible": self.split.main.criticalMessageVisible,
+            "critical_message_visible": self.state.criticalMessageVisible,
             "empty_message": canvas.displayNodes.isEmpty ? canvas.emptyMessage : ""
         ]
         return record

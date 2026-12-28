@@ -4,12 +4,12 @@ import AuthorityCore
 /// Opt-in native UI regression diagnostics. No permission requests or experiments.
 extension AppDelegate {
     func runUIRegression() -> [String: Any] {
-        let main = split.main, canvas = main.canvas
+        let main = state, canvas = main.canvas
         var checks: [String: Bool] = [:]
         let originalDocument = state.document
         let original = main.navigationSnapshot()
         let originalPulse = canvas.pulseEnabled
-        func settle() { main.view.needsLayout = true; main.view.layoutSubtreeIfNeeded(); canvas.updateWarningPulses() }
+        func settle() { window.contentView?.layoutSubtreeIfNeeded(); canvas.updateWarningPulses() }
 
         state.document = DemoData.make()
         state.graphMode = 1; state.selected = "agent-013"; state.chainAnchor = "agent-013"
@@ -77,9 +77,9 @@ extension AppDelegate {
         state.graphMode = original.mode; state.chainAnchor = original.chainAnchor; state.selected = original.selection
         state.filter = original.filter; state.query = original.query; state.expandedGroups = original.expandedGroups
         main.build(); settle(); canvas.scale = original.zoom; canvas.offset = NSPoint(x: original.panX, y: original.panY)
-        canvas.pulseEnabled = originalPulse; split.inspector.reload()
+        canvas.pulseEnabled = originalPulse
         return ["checks": checks, "passed": checks.values.allSatisfy { $0 }, "check_count": checks.count,
-                "method": "actual AppKit controllers, focus/expansion callbacks, Back action and local animation layers",
+                "method": "SwiftUI workspace model and native GraphCanvas, focus/expansion callbacks, Back action and local animation layers",
                 "system_reduce_motion": NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
                 "observed_visible_pulse_layers": pulsing, "permissions_or_experiments_started": false]
     }

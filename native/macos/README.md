@@ -1,7 +1,7 @@
 # Agent Authority for macOS
 
 Native observer application; the family-header change is based on master `23dd5f8`.
-AppKit split window, compact dashboard, graph, inspector, evidence tables,
+SwiftUI workspace hosted in an AppKit window, compact dashboard, graph, inspector, evidence tables,
 DE/EN localization, read-only product input and a separate macOS test host.
 The Python product engine and historical lab remain unchanged.
 
@@ -193,7 +193,7 @@ and simultaneous operation with the older bundle were inspected through existing
 authorized Accessibility access and real WindowServer captures, separately from
 bitmap diagnostics. Results are in `docs/native-ui-start-fix-20261012`.
 
-New AppKit XCTest cases cover initial view loading and application startup without
+Native XCTest cases cover initial view loading and application startup without
 an explicit rebuild, sidebar navigation, distinct empty-source/filter messages,
 and passive diagnostics that must not load missing views. Existing Back and warning
 logic and proof colors are retained. Empty sources now have a distinct explanation;
@@ -219,23 +219,11 @@ visual testing of the running animation.
 
 ## Native family header and switching / Nativer Familienheader und Fensterwechsel
 
-**Deutsch:** Der vorhandene AppKit-Renderer `ProductHeaderView` wird weiterverwendet;
-kein Webview-/SwiftUI-Umbau. Originale PNGs, Katalog und Manifest stammen aus dem
-ThreadDesk-Modul 1.2.2, Pin `3822f99952b28650e0850b4bf95fcc9f9434cd91`.
-Die fünf Bedienziele sind 44×44 Punkte, die Originalausschnitte 32 Punkte groß.
-Das Fenster erlaubt 900×600 äußere Punkte; unter 1150 Punkten Breite klappt der
-vorhandene Inspector ein. Seine bisherige manuelle Einklappwahl bleibt erhalten;
-bei schmaler Ansicht sind Navigation und Inspector wechselweise aufklappbar.
-`--size` beschreibt weiterhin die diagnostische Inhaltsgröße (ab 900×600), nicht
-den äußeren Brokerrahmen; der native Fenstermodus übernimmt das äußere Rechteck.
-Version und Status stehen in Hover- und Tastaturfokusdetails statt einer zusätzlichen
-Versionszeile. Wortmarkenfarben folgen `assets/design/wordmarks/AgentAuthority-*.svg`.
-DE/EN nutzt den bestehenden Katalog. Das Original-ICNS wird als `CFBundleIconFile`
-in das lokale Bundle eingebunden; Dock-/Finder-Laufzeitabnahme ist separat.
+Die SwiftUI-Kopfzeile folgt ThreadDesk #189 und KiraBridge. Die sechs Symbole haben je 44 × 44 Punkte Bedienfläche. Die Versionszeile unter AgentAuthority liest die Bundle-Version. Die Seitenbereiche sind je 292 Punkte breit. Unter 1256 Punkten ist jeweils eine Seite sichtbar, unter 893 Punkten sind zunächst beide eingeklappt. Das Mindestmaß des Fensters beträgt 820 × 640 Punkte. `--size` setzt die Inhaltsgröße. Der mittige Magnet arbeitet mit dem Außenrahmen.
 
 Der eigene native Host startet direkt, ohne Shell:
 `~/.local/bin/kirabridge --principal local family switch TARGET --source-pid EIGENER_NATIVE_PID`.
-Nur `kirabridge`, `threaddesk`, `4allpass`, `tollgate`, `agent-authority` sind zulässig.
+Nur `kirabridge`, `threaddesk`, `4allpass`, `tollgate`, `agent-authority` und `kiros` sind zulässig.
 Die frische Bindung von PID/Startzeit/Installpfad/UID/NativeCaller und der erneute
 Effektpunktcheck gehören zum Broker. AA übergibt keine Browserpfade, URLs oder Kommandos.
 Erfolg erfordert Exit 0 und JSON mit `success:true`, passender `active_product`,
@@ -251,10 +239,7 @@ den AA-Wechsel. 4AllPass-Sperrregeln und alle bisherigen Beobachtungsgrenzen ble
 AA erhält keine Approve-/Stop-/Grant-Funktion. Alle 20 Produktwechsel und die gemeinsame
 Geometrie benötigen nach der Integration eine eigene native Abnahme.
 
-**English:** This reuses the existing AppKit renderer and pinned original assets, with
-32-point artwork, 44×44 targets, centered icons, original two-color wordmark and visible
-DE/EN. Version/status details are available on hover and keyboard focus. The original
-ICNS is embedded in the bundle. No framework migration or new icon motif is involved.
+SwiftUI renders the six-product Family header, including the bundle version below the wordmark. The existing AppKit window retains the title-bar magnet, broker and system dialogs. The graph uses the existing drawing surface inside SwiftUI. See [UI schema](../../docs/UI-SCHEMA.md) for sizing and navigation.
 The native host invokes the fixed broker argv above with its own PID, never a shell.
 Success requires the complete JSON evidence described above, not just exit 0. Failures,
 missing broker and unknown outcomes never become connectivity or automatic retries.

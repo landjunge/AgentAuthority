@@ -42,7 +42,12 @@ final class GraphCanvas:NSView {
     }
     deinit{visibilityObservers.forEach{NotificationCenter.default.removeObserver($0)};if let motionObserver{NSWorkspace.shared.notificationCenter.removeObserver(motionObserver)}}
     override func viewDidMoveToWindow(){super.viewDidMoveToWindow();updateWarningPulses()}
-    override func setFrameSize(_ newSize:NSSize){super.setFrameSize(newSize);updateWarningPulses()}
+    override func setFrameSize(_ newSize:NSSize){super.setFrameSize(newSize)
+        if newSize.width>0 && newSize.height>0 {
+            useColumns(max(4,min(10,Int(newSize.width/164))),fit:false)
+            if pendingFit {fitGraph()};updateAccessibility()
+        }
+        updateWarningPulses()}
     required init?(coder:NSCoder){fatalError()}
     func setGraph(nodes:[GraphNode],edges:[GraphEdge],fit:Bool=true,agentOverview:Bool=false){
         self.agentOverview=agentOverview
@@ -65,10 +70,11 @@ final class GraphCanvas:NSView {
     func useColumns(_ count:Int,fit:Bool=true){guard agentOverview,count != gridColumns else{return};gridColumns=count;layout=GraphLayout.agents(displayNodes,columns:count);buckets=[:];for (id,p) in layout.positions{buckets[bucket(p.x,p.y),default:[]].append(id)};if fit{fitGraph()};needsDisplay=true;updateWarningPulses()}
     private func bucket(_ x:Double,_ y:Double)->String{"\(Int(floor(x/172))):\(Int(floor(y/70)))"}
     private func frame(_ id:String)->NSRect {guard let p=layout.positions[id]else{return .zero};return NSRect(x:p.x,y:p.y,width:card.width,height:card.height)}
-    func fitGraph(){guard bounds.width>0,bounds.height>0 else{return};let w=CGFloat(layout.width),h=CGFloat(layout.height);scale=min(1.15,max(0.15,min((bounds.width-40)/w,(bounds.height-55)/h)));offset=NSPoint(x:max(CGFloat(12),(bounds.width-w*scale)/CGFloat(2)),y:20);needsDisplay=true;onChange?()}
+    private var pendingFit=false
+    func fitGraph(){guard bounds.width>0,bounds.height>0 else{pendingFit=true;return};pendingFit=false;let w=CGFloat(layout.width),h=CGFloat(layout.height);scale=min(1.15,max(0.15,min((bounds.width-40)/w,(bounds.height-55)/h)));offset=NSPoint(x:max(CGFloat(12),(bounds.width-w*scale)/CGFloat(2)),y:20);needsDisplay=true;updateAccessibility();onChange?()}
     func zoom(_ multiplier:CGFloat){traceUIEvent("zoom",["multiplier":Double(multiplier),"zoom_before":Double(scale)]);let next=min(3,max(0.15,scale*multiplier));let center=NSPoint(x:bounds.midX,y:bounds.midY);offset=NSPoint(x:center.x-(center.x-offset.x)*next/scale,y:center.y-(center.y-offset.y)*next/scale);scale=next;needsDisplay=true;updateAccessibility();onChange?()}
     func select(_ id:String){selected=id;needsDisplay=true;onSelect?(id);updateAccessibility()}
-    func center(_ id:String){guard let p=layout.positions[id]else{return};scale=max(0.85,scale);offset=NSPoint(x:bounds.midX-(p.x+Double(card.width/2))*scale,y:bounds.midY-(p.y+Double(card.height/2))*scale);needsDisplay=true;onChange?()}
+    func center(_ id:String){guard let p=layout.positions[id]else{return};scale=max(0.85,scale);offset=NSPoint(x:bounds.midX-(p.x+Double(card.width/2))*scale,y:bounds.midY-(p.y+Double(card.height/2))*scale);needsDisplay=true;updateAccessibility();onChange?()}
     private func localPoint(_ p:NSPoint)->NSPoint{NSPoint(x:(p.x-offset.x)/scale,y:(p.y-offset.y)/scale)}
     private func hit(_ p:NSPoint)->String? {let q=localPoint(p)
         for dx in [-1,0,1] {for dy in [-1,0,1] {for id in buckets[bucket(Double(q.x)+Double(dx)*172,Double(q.y)+Double(dy)*70),default:[]] where frame(id).contains(q){return id}}}
@@ -138,9 +144,9 @@ final class GraphCanvas:NSView {
         if NSRect(x:bounds.width-116,y:bounds.height-70,width:100,height:50).contains(p){fitGraph();return}
         pressed=hit(p);if let id=pressed{select(id);if event.clickCount==2{if nodeByID[id]?.kind == .cluster{onExpand?(id)}else{onFocus?(id)}}}else{dragPoint=p;originalOffset=offset}
     }
-    override func mouseDragged(with event:NSEvent){guard let start=dragPoint else{return};let p=convert(event.locationInWindow,from:nil);offset=NSPoint(x:originalOffset.x+p.x-start.x,y:originalOffset.y+p.y-start.y);needsDisplay=true;onChange?()}
+    override func mouseDragged(with event:NSEvent){guard let start=dragPoint else{return};let p=convert(event.locationInWindow,from:nil);offset=NSPoint(x:originalOffset.x+p.x-start.x,y:originalOffset.y+p.y-start.y);needsDisplay=true;updateAccessibility();onChange?()}
     override func mouseUp(with event:NSEvent){dragPoint=nil;pressed=nil;updateAccessibility()}
-    override func scrollWheel(with event:NSEvent){if event.modifierFlags.contains(.command)||event.modifierFlags.contains(.control){zoom(event.scrollingDeltaY>0 ? 1.06:0.94)}else{offset.x-=event.scrollingDeltaX;offset.y-=event.scrollingDeltaY;needsDisplay=true};onChange?()}
+    override func scrollWheel(with event:NSEvent){if event.modifierFlags.contains(.command)||event.modifierFlags.contains(.control){zoom(event.scrollingDeltaY>0 ? 1.06:0.94)}else{offset.x-=event.scrollingDeltaX;offset.y-=event.scrollingDeltaY;needsDisplay=true};updateAccessibility();onChange?()}
     override func magnify(with event:NSEvent){zoom(max(0.5,1+event.magnification))}
     override func keyDown(with event:NSEvent){switch event.charactersIgnoringModifiers {
         case "+","=":zoom(1.15);case "-":zoom(1/1.15);case "0":fitGraph()
