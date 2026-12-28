@@ -529,7 +529,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     settingsWindow?.contentViewController = makeSettings()
   }
   func diagnostics(attempt: Int = 0) {
-    if attempt < 40 && (state.busy || !window.occlusionState.contains(.visible)) {
+    if (state.busy && attempt < 135) || (attempt < 40 && !window.occlusionState.contains(.visible)) {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
         self.diagnostics(attempt: attempt + 1)
       }
@@ -625,6 +625,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
       if let data = rep.representation(using: .png, properties: [:]) {
         try? data.write(to: URL(fileURLWithPath: snapshot))
       }
+    }
+    if let path = argument("--normal-state-json"),
+      let data = try? JSONSerialization.data(withJSONObject: normalUIState(), options: [.prettyPrinted, .sortedKeys]) {
+      try? data.write(to: URL(fileURLWithPath: path), options: .atomic)
     }
     NSApp.terminate(nil)
   }
