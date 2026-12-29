@@ -216,12 +216,10 @@ darf Root genau diese Markierung entfernen und `systemctl enable --now
 agent-authority-browser.service` über denselben Lock ausführen. Code-Rollback
 löscht niemals einen Sicherheitsstop.
 
-Codewechsel auf ein bereits privat vorhandenes, root-eigenes Paket verlangt den
-vollständigen SHA-256, aktuell ausschließlich der erste qualifizierte Release:
-
-```sh
-python3 "$AA_LOCK" ssh netcup python3 -B /opt/agent-authority-browser/operations/browser_service.py rollback-code f512ab6b5716ff097cdf9978ccd01bc26be6e03732989d747ffa947a3cd1c6f4
-```
+Codewechsel nur im bestätigten Wartungsfenster mit geprüftem Rückweg.
+Unter dem exklusiven Debian-Lock erwartet `rollback-code ZIEL_SHA256 AKTIV_SHA256`
+zwei unabhängig bestätigte volle Paket-Hashes. Keine Ableitung aus activation.json.
+Vorher Verzeichnis- und Kontobindungen sowie vollständige Rücksicherung prüfen.
 
 Stop, atomarer Release-Linkwechsel, Start und Bereitschaftsprüfung. Bei Fehler
 wird der vorige Link gestartet; scheitert auch das, bleibt AA sicher gestoppt.
@@ -301,3 +299,37 @@ Speicherung? Ohne diese Zuordnung wird keine reale ID als AA-Berechtigung
 übertragen. Hilfezentrum-E-Mailkontrolle genügt nicht als Agentenidentität.
 Für echte Quellen bleiben zusätzlich autorisierte Quelle, Verifier/Schlüsselpin
 und Aufbewahrung festzulegen; ein Reportdownload erzeugt keinen Vertrauensanker.
+
+## Abnahme des Pfadkandidaten
+
+Isoliert als normaler Benutzer (Python 3.12) im Repository prüfen
+
+    PYTHONPATH=tests python3 -B -m unittest test_browser_paths test_browser_operations test_browser_auth test_browser_modules test_browser_production_http
+
+Die Tests ersetzen Dienstbefehle und Bereitschaftsabfragen. Kein Nachweis der
+Debian-Installation, von systemd, der produktiven Konten oder der Auslieferung.
+Der Test mit SQLite-Backup umfasst die Berichte und deren Owner, keine Schlüssel.
+
+1. Vor dem Wartungsfenster installierte Operationsdatei gegen den Kandidaten
+   prüfen. Der Konto-Updater erwartet eine separat freigegebene identische
+   Operationsdatei, --active-sha256 und --target-sha256. Der lokale Parameter
+   --evidence bezeichnet eine neue JSON-Datei unter ~/Documents/Agent Authority Exports
+   (0700). Der Server behält seinen eigenen Beleg unter /opt/agent-authority-browser/evidence/aa.
+   Bei fehlender Quittung zuerst current, Paket und Belege abgleichen. Kein Replay.
+2. Unter exklusivem Lock Benutzer, nologin, UID/GID, ACLs, Einheiten,
+   tatsächliches current, Interpreter, aktives und Rückpaket unabhängig bestätigen.
+   Keine Übernahme aus aa-private. Bei Altbestand keine Erstinitialisierung.
+3. Schreiberstillstand bestätigen. Geschütztes Vollbackup von Konfiguration,
+   Authentisierung, Schlüsseln, Programm, Betriebsbelegen und konsistenter
+   SQLite-Kopie anlegen. WAL berücksichtigen. Keine Locks wiederherstellen.
+   Vorab separat rücksichern, Hashmanifest, Dateirechte, Schema, integrity_check,
+   beide Konten und Quellenbindung prüfen. Keine echten Berichte exportieren.
+4. Erst mit separater Freigabe umstellen. Gleiche Datenbankidentität, korrekte
+   Prozesskette und Kontentrennung nach Neustart und zweitem Update nachweisen.
+   Code-Rückkehr setzt kompatibles Schema voraus. Bei Datenabweichung anhalten
+   und neuere Änderungen sichern. Keine automatische DB-Rücksetzung.
+
+Der gesonderte Live-Prüfer check_browser_recovery.py benötigt ebenfalls
+`--active-sha256` aus unabhängiger Freigabe. Gleicher Ziel- und Aktivhash
+prüft die Bindung ohne Wechsel. Der anschließende Stopptest unterbricht
+den Dienst und gehört ausschließlich in ein freigegebenes Wartungsfenster.

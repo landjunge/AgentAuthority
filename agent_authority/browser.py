@@ -18,13 +18,17 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
-from agent_authority.browser_auth import init_synthetic as init_synthetic
+from agent_authority.browser_auth import init_synthetic
 from agent_authority.browser_contracts import Problem
 from agent_authority.browser_http import BrowserRoutes, HTTPProfile, response_headers
-from agent_authority.browser_service import BrowserService, Store as Store
-from agent_authority.browser_support import MAX_BODY as MAX_BODY, json_bytes as _json
+from agent_authority.browser_service import BrowserService, Store
+from agent_authority.browser_support import MAX_BODY
+from agent_authority.browser_support import json_bytes as _json
 from agent_authority.json_source import read_observations
 from agent_authority.report import build_report
+
+__all__ = ["MAX_BODY", "BrowserServer", "Store", "init_synthetic", "main"]
+
 
 class BrowserServer(HTTPServer):
     allow_reuse_address = False
@@ -64,15 +68,14 @@ class Handler(BrowserRoutes, BaseHTTPRequestHandler):
     ) -> None:
         raw = value if isinstance(value, bytes) else _json(value)
         self.send_response(status)
-        for name, value in response_headers(content_type, len(raw), cookie):
-            self.send_header(name, value)
+        for name, header in response_headers(content_type, len(raw), cookie):
+            self.send_header(name, header)
         self.send_header("Connection", "close")
         self.end_headers()
         try:
             self.wfile.write(raw)
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             pass
-
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -103,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     os.umask(0o077)
     try:
         if args.command == "init-synthetic":
+            from agent_authority.browser_repository import LocalReportRepository
+
             credentials = init_synthetic(args.state)
+            LocalReportRepository(args.state).close()
             print("SYNTHETIC PRIVATE TEST ACCOUNTS ONLY; production identity is blocked.")
             for username, password in credentials.items():
                 print(f"{username}: {password}")

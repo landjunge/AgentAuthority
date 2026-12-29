@@ -20,18 +20,13 @@ from pathlib import Path
 from typing import Any
 
 from agent_authority.browser_contracts import ADAPTERS, CONTRACT_VERSION, Principal, Problem
+from agent_authority.browser_support import check_state
 from agent_authority.observations import TOKEN
 
 MAX_REPORTS = 50
 MAX_ACCOUNT_BYTES = 64 * 1024 * 1024
 MAX_OUTPUT = 24 * 1024 * 1024
 SQLITE_TIMEOUT = 2.0
-
-
-def _check_state(path: Path) -> None:
-    info = path.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_mode & 0o077 or info.st_uid != os.getuid():
-        raise ValueError("state must be a private owned directory (0700)")
 
 
 def _private_descriptor(path: Path) -> int:
@@ -42,7 +37,12 @@ def _private_descriptor(path: Path) -> int:
         raise ValueError("private regular owned state file required") from exc
     try:
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid != os.getuid():
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_nlink != 1
+            or info.st_mode & 0o077
+            or info.st_uid != os.getuid()
+        ):
             raise ValueError("private regular owned state file required")
     except BaseException:
         os.close(fd)
@@ -59,7 +59,7 @@ class StateLease:
 
     def __init__(self, path: Path):
         self._fd: int | None = None
-        _check_state(path)
+        check_state(path)
         try:
             fd = _private_descriptor(path / ".instance.lock")
         except OSError as exc:
@@ -84,8 +84,21 @@ class LocalReportRepository:
     contract_version = CONTRACT_VERSION
 
     def __init__(self, path: Path):
-        _check_state(path)
+        check_state(path)
         database = path / "reports.sqlite3"
+        for suffix in ("-wal", "-shm", "-journal"):
+            side = path / (database.name + suffix)
+            try:
+                info = side.lstat()
+            except FileNotFoundError:
+                continue
+            if (
+                not stat.S_ISREG(info.st_mode)
+                or info.st_nlink != 1
+                or info.st_uid != os.getuid()
+                or info.st_mode & 0o077
+            ):
+                raise ValueError("unsafe SQLite side file")
         fd = _private_descriptor(database)
         os.close(fd)
         self._lock = threading.RLock()
