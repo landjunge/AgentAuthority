@@ -128,7 +128,10 @@ class BuildProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"):
             verify(native | {"_authority_stage_access_status"})
         for required in sorted(native):
-            with self.subTest(required=required), self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"):
+            with (
+                self.subTest(required=required),
+                self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"),
+            ):
                 verify(native - {required})
 
     def test_snapshot_omits_ignored_files_and_includes_all_package_inputs(self):
@@ -279,44 +282,25 @@ class BuildProvenanceTests(unittest.TestCase):
                 BUILD_APP.run_snapshot_build(args, repo, commit_original_during_build)
             self.assertFalse((args.output / "build-manifest.json").exists())
 
-    def test_stale_manifest_is_removed_before_app_mutation_and_never_survives_failure(self):
-        for failure in ("build", "postguard"):
-            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                repo = repository(root / "repo")
-                args = args_for(root)
-                app = args.output / "Agent Authority.app"
-                app.mkdir(parents=True)
-                (app / "old-app-binary").write_text("old", encoding="utf-8")
-                manifest = args.output / "build-manifest.json"
-                manifest.write_text('{"engine_sha":"stale"}\n', encoding="utf-8")
-
-                def fail_after_app_mutation(
-                    build_args,
-                    *_,
-                    manifest=manifest,
-                    app=app,
-                    failure=failure,
-                    repo=repo,
-                ):
-                    self.assertFalse(manifest.exists())
-                    (app / "old-app-binary").write_text("partially replaced", encoding="utf-8")
-                    if failure == "build":
-                        raise RuntimeError("simulated build failure")
-                    (repo / "agent_authority/observed.py").write_text(
-                        "VALUE = 'changed during build'\n", encoding="utf-8"
-                    )
-                    return {"app": str(app)}
-
-                expected = RuntimeError if failure == "build" else SystemExit
-                with self.assertRaises(expected):
-                    BUILD_APP.run_snapshot_build(args, repo, fail_after_app_mutation)
-
-                self.assertFalse(manifest.exists())
-                self.assertEqual(
-                    (app / "old-app-binary").read_text(encoding="utf-8"),
-                    "partially replaced",
-                )
+    def test_prior_bundle_manifest_and_alias_are_preserved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            args = args_for(root)
+            app = args.output / "Agent Authority.app"
+            app.mkdir(parents=True)
+            manifest = args.output / "build-manifest.json"
+            manifest.write_bytes(b"old")
+            probe = mock.Mock()
+            with self.assertRaises(SystemExit):
+                BUILD_APP.run_snapshot_build(args, root, probe)
+            probe.assert_not_called()
+            self.assertEqual(manifest.read_bytes(), b"old")
+            self.assertTrue(app.is_dir())
+            alias = root / "alias"
+            alias.symlink_to(app)
+            for path in (alias, alias / "new", Path("/Applications/new"), root / "../bad"):
+                with self.assertRaises(SystemExit):
+                    BUILD_APP.staging_path(path)
 
     def test_output_runtime_and_profiles_are_bound_before_snapshot(self):
         with tempfile.TemporaryDirectory() as directory:

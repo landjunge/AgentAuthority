@@ -44,7 +44,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
   }
   func applicationDidBecomeActive(_ notification: Notification) { refreshFamilyBinding() }
   func applicationDidFinishLaunching(_ notification: Notification) {
-    try? AgentAuthorityPaths.prepare()
     // Use the earliest live owner of the product across installation paths.
     if Bundle.main.bundleURL.pathExtension == "app",
       Bundle.main.bundleIdentifier == "de.agentauthority.observer",
@@ -60,6 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
     {
       existing.unhide()
       existing.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
+      NSApp.terminate(nil)
+      return
+    }
+    do { try AgentAuthorityPaths.user.validateProfile() }
+    catch {
+      NSAlert(error: error).runModal()
       NSApp.terminate(nil)
       return
     }
@@ -350,7 +355,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
   @objc func openSource() {
     let panel = NSOpenPanel()
     panel.title = L("source.title")
-    panel.directoryURL = AgentAuthorityPaths.workingDirectory
+    do { panel.directoryURL = try AgentAuthorityPaths.user.inputRoot() }
+    catch { NSAlert(error: error).runModal(); return }
     panel.canChooseDirectories = true
     panel.canChooseFiles = false
     guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -398,7 +404,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
   }
   @objc func openReport() {
     let p = NSOpenPanel()
-    p.directoryURL = AgentAuthorityPaths.workingDirectory
+    do { p.directoryURL = try AgentAuthorityPaths.user.inputRoot() }
+    catch { NSAlert(error: error).runModal(); return }
     p.canChooseDirectories = false
     p.allowedContentTypes = [.json]
     p.title = L("button.report")
@@ -413,9 +420,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
   }
   @objc func exportReport() {
     let p = NSSavePanel()
-    p.directoryURL = AgentAuthorityPaths.workingDirectory
+    do { p.directoryURL = try AgentAuthorityPaths.user.exportRoot() }
+    catch { NSAlert(error: error).runModal(); return }
     p.nameFieldStringValue = "AgentAuthority-Evidence.json"
     p.title = L("export.title")
+    p.message = L("export.location")
+    p.canCreateDirectories = false
+    p.allowedContentTypes = [.json]
     guard p.runModal() == .OK, let url = p.url else { return }
     do {
       let data: Data
@@ -426,7 +437,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         data = try encoder.encode(state.document)
       }
-      try data.write(to: url, options: .atomic)
+      try AgentAuthorityPaths.user.export(data, to: url)
     } catch { showError("export.error") }
   }
   @objc func loadDemo() {

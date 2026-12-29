@@ -16,11 +16,10 @@ and native helpers use macOS 12; the embedded Intel Python runtime targets 10.15
 ```sh
 cd native/macos
 python3.12 scripts/fetch_runtime.py
-python3.12 scripts/build_app.py
-open "build/Agent Authority.app"
+python3.12 scripts/build_app.py --output "$(mktemp -d)/stage"
 ```
 
-The build directory is ignored by Git. It contains the app with a relocatable
+Use a fresh private staging leaf below the macOS user temporary directory. Never run a staging copy. It contains the app with a relocatable
 Python runtime, unchanged `agent_authority` modules, native process probe,
 controlled writer and compiled observer system extension. No pip installation,
 Terminal process or project checkout is required when using the built app.
@@ -103,7 +102,7 @@ Developer ID identity and matching provisioning are required. This session had
 was claimed or executed. Build with the real credentials once available:
 
 ```sh
-python3.12 scripts/build_app.py --sign "Developer ID Application: YOUR IDENTITY" \
+python3.12 scripts/build_app.py --output "$(mktemp -d)/stage" --sign "Developer ID Application: YOUR IDENTITY" \
   --team YOURTEAMID --host-profile /path/host.provisionprofile \
   --collector-profile /path/collector.provisionprofile
 ```
@@ -133,7 +132,7 @@ and does not capture other apps. It can render a 2560×1440 logical / 5120×2880
 view without changing the user's display settings:
 
 ```sh
-"build/Agent Authority.app/Contents/MacOS/AgentAuthorityMac" \
+"/Applications/Agent Authority.app/Contents/MacOS/AgentAuthorityMac" \
   --lang de --theme dark --size 2560x1440 --graph-mode 1 \
   --snapshot /tmp/agent-authority-native-5k.png
 ```
@@ -172,7 +171,7 @@ In a logged-in graphical macOS session, run the actual-controller regressions:
 
 ```sh
 python3.12 scripts/check_ui_regressions.py \
-  --executable "build/navigation-warnings-review/Agent Authority.app/Contents/MacOS/AgentAuthorityMac" \
+  --executable "/Applications/Agent Authority.app/Contents/MacOS/AgentAuthorityMac" \
   --output /tmp/authority-ui-regression
 ```
 
@@ -202,7 +201,7 @@ they never cause an automatic switch to synthetic data.
 A review build can identify itself visibly while retaining the same product:
 
 ```sh
-python3.12 scripts/build_app.py --output build/navigation-warnings-review \
+python3.12 scripts/build_app.py --output "$(mktemp -d)/stage" \
   --review-label startup-check-20261012
 ```
 
@@ -255,10 +254,10 @@ Local Intel build using an existing pinned Python runtime, without installing:
 ```sh
 python3.12 native/macos/scripts/build_app.py \
   --runtime-python /path/to/existing/standalone/python/bin/python3.12 \
-  --output native/macos/build/family-design-20261112
+  --output "$(mktemp -d)/stage"
 ```
 
-Bundle: `native/macos/build/family-design-20261112/Agent Authority.app`.
+Bundle: `Agent Authority.app` in the printed staging location.
 Executable: `Contents/MacOS/AgentAuthorityMac`. Ad-hoc development signing does not
 qualify the Endpoint Security collector. No permission prompts/activation are needed
 for these synthetic UI checks:
@@ -267,10 +266,33 @@ for these synthetic UI checks:
 swift test --package-path native/macos --filter 'FamilyDesignTests|StartupTests|InspectorFilterTests'
 python3.12 native/macos/scripts/check_sources.py
 python3.12 native/macos/scripts/check_ui_regressions.py \
-  --executable "native/macos/build/family-design-20261112/Agent Authority.app/Contents/MacOS/AgentAuthorityMac" \
+  --executable "/Applications/Agent Authority.app/Contents/MacOS/AgentAuthorityMac" \
   --output /tmp/aa-family-ui-regression
 ```
 
 The private repository's native CI job requires an operator-owned Intel macOS runner;
 it does not request a GitHub-hosted Mac. No runner installation or production app
 installation is performed by this source change.
+
+## Offline path acceptance
+
+Run from the repository root on macOS with a non-root account.
+
+    python3 -B -m unittest discover -s tests -p test_native_build_provenance.py
+    d=$(mktemp -d)
+    swiftc -module-cache-path "$d/cache" native/macos/Sources/AgentAuthorityMac/AgentAuthorityPaths.swift native/macos/scripts/test_paths.swift -o "$d/probe"
+    "$d/probe"
+
+The Swift probe uses a temporary home and fixture bundles. It exercises two
+same-volume swaps and returns, without starting an app. The builder requires
+a new --output leaf. There is no live installer or automatic migration here.
+
+Before deployment, verify owner, ACLs, physical Family support alias, preferences,
+legacy development edits and archives, selected sources and evidence separately.
+Retain preview CLI and independent evidence sets. Preserve original modes and
+digests. Verify a separate recovery copy of the complete current signed bundle,
+runtime and user data before replacing anything. Under a separately approved
+maintenance window, verify signature, bundle identity and single process
+from /Applications, explicit source selection, demo labelling and private export.
+Repeat after restart and second update, then verify the approved whole-bundle
+return path. Stop on any profile drift. Never restore over newer user records.

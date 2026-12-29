@@ -1,9 +1,8 @@
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import unittest
-
+from pathlib import Path
 
 TAURI = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("release_preflight", TAURI / "release_preflight.py")
@@ -17,19 +16,28 @@ class BundleRoleTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         (self.root / "tauri.conf.json").write_bytes((TAURI / "tauri.conf.json").read_bytes())
-        (self.root / "release-contract.json").write_bytes((TAURI / "release-contract.json").read_bytes())
+        (self.root / "release-contract.json").write_bytes(
+            (TAURI / "release-contract.json").read_bytes()
+        )
 
     def test_stage_and_fixture_ids_pass(self):
         PREFLIGHT.bundle_hook(self.root, None)
-        PREFLIGHT.bundle_hook(self.root, json.dumps({"identifier": "de.agentauthority.tauri-hidden-fixture"}))
+        PREFLIGHT.bundle_hook(
+            self.root, json.dumps({"identifier": "de.agentauthority.tauri-hidden-fixture"})
+        )
 
     def test_bundle_only_merge_blocks_production_identity_and_reserved_names(self):
-        for overlay in ({"identifier": "de.agentauthority.observer"},
-                        {"identifier": "de.agentauthority.observer.collector"},
-                        {"identifier": None},
-                        {"productName": "Agent Authority"},
-                        {"mainBinaryName": "AgentAuthorityMac"}):
-            with self.subTest(overlay=overlay), self.assertRaisesRegex(ValueError, "canonical Agent Authority package is blocked"):
+        for overlay in (
+            {"identifier": "de.agentauthority.observer"},
+            {"identifier": "de.agentauthority.observer.collector"},
+            {"identifier": None},
+            {"productName": "Agent Authority"},
+            {"mainBinaryName": "AgentAuthorityMac"},
+        ):
+            with (
+                self.subTest(overlay=overlay),
+                self.assertRaisesRegex(ValueError, "canonical Agent Authority package is blocked"),
+            ):
                 PREFLIGHT.bundle_hook(self.root, json.dumps(overlay))
 
     def test_macos_platform_identity_is_checked_after_native_config_merge(self):

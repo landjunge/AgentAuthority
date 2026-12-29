@@ -811,6 +811,10 @@
     "de": "Quelle nur lesend aufnehmen",
     "en": "Read source without modifying it"
   },
+  "export.location": {
+    "de": "Neue JSON-Datei in Dokumente/Agent Authority Exports. Vorhandene Dateien bleiben erhalten.",
+    "en": "Choose a new JSON filename in Documents/Agent Authority Exports. Existing files are preserved."
+  },
   "export.title": {
     "de": "Agent-Authority-Nachweise sichern",
     "en": "Save Agent Authority evidence"

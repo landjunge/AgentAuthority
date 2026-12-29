@@ -2,6 +2,14 @@
 
 This contract covers the SwiftUI application and the separate Intel Tauri candidate. [Native macOS guide](../native/macos/README.md) covers the SwiftUI app, and [Product preview](PRODUCT-PREVIEW.md) covers the local report path. Agent Authority displays observations and their provenance. Action approval, budgets and secret release belong to the respective tools.
 
+## SwiftUI file boundaries
+
+Source and report pickers start at the existing user evidence directory or home.
+Only an explicit choice loads data. The demo remains separate. Saving requires a
+new JSON filename directly in ~/Documents/Agent Authority Exports (0700).
+Files are private (0600). Existing files, symlinks, Git worktrees and the legacy
+Family development folder cannot be export targets. Unsafe profiles stop launch.
+
 ## Current surfaces and ownership
 
 | Surface | Current contract |
