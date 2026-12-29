@@ -1,0 +1,96 @@
+name: Browser PR 82 pinned verification
+on:
+  push:
+    branches: [ci/browser-paths-d9b87a63]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CANDIDATE: d9b87a63c6e91dffebbf89c041319b8fcbe32582
+      BASE: 442aee357b05b847f212eb36107ec2a2a6a8a89f
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d9b87a63c6e91dffebbf89c041319b8fcbe32582
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the exact candidate and its browser parent
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          git diff --check "$BASE" "$CANDIDATE"
+          git log -2 --format='%H %T'
+          echo "Verified browser commit $CANDIDATE on $BASE" >> "$GITHUB_STEP_SUMMARY"
+          mkdir "$RUNNER_TEMP/browser-base"
+          git archive "$BASE" | tar -x -C "$RUNNER_TEMP/browser-base"
+      - name: Debian Bookworm, non-root, offline synthetic state and recovery
+        run: |
+          set -eu
+          image=python:3.12-slim-bookworm
+          docker pull "$image"
+          digest=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
+          echo "Debian image $digest" >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user 65534:65534 --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+            -v "$GITHUB_WORKSPACE:/src:ro" -w /src -e HOME=/tmp -e PYTHONPATH=tests \
+            "$digest" python -B -m unittest test_browser_paths test_browser_operations \
+            test_browser_auth test_browser_modules test_browser_production_http test_browser_repository
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.12"
+      - name: Prepare review tools
+        run: python -m pip install pytest==8.4.2 ruff==0.17.0 bandit==1.9.4 mypy==2.4.0
+      - name: Browser suite twice
+        run: |
+          set -eu
+          python -m pytest -ra --tb=short tests/test_browser*.py
+          python -m pytest -ra --tb=short tests/test_browser*.py
+      - name: Lint and format every changed Python file
+        run: |
+          set -eu
+          mapfile -t files < <(git diff --name-only "$BASE" HEAD -- '*.py')
+          test "${#files[@]}" = 9
+          ruff check "${files[@]}"
+          ruff format --check "${files[@]}"
+      - name: Compare existing Bandit and strict mypy findings with the browser base
+        run: |
+          python - <<'PY'
+          from collections import Counter
+          import json, os, re, subprocess
+
+          def check(root, command):
+              result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+              if result.returncode not in (0, 1):
+                  raise SystemExit("Analysis failed: " + command[0])
+              if command[0] == "bandit":
+                  data = json.loads(result.stdout)
+                  if data["errors"] or not data["metrics"]["_totals"]["loc"]:
+                      raise SystemExit("Incomplete Bandit scan")
+                  items = [(r["filename"], r["test_id"], r["issue_text"],
+                            re.sub(r"^\d+\s+", "", r["code"], flags=re.M).strip())
+                           for r in data["results"]]
+              else:
+                  items = [re.sub(r":\d+(:\d+)?: error:", ": error:", line)
+                           for line in result.stdout.splitlines() if ": error:" in line]
+                  if "source file" not in result.stdout:
+                      raise SystemExit("Incomplete mypy scan")
+              if bool(items) != bool(result.returncode):
+                  raise SystemExit("Unexpected analysis result")
+              return Counter(items)
+
+          for cmd in (["bandit", "-q", "-r", "lab/", "agent_authority/", "-ll", "-f", "json", "-n", "1"],
+                      ["mypy", "lab/", "agent_authority/", "--strict", "--no-incremental"]):
+              before = check(os.environ["RUNNER_TEMP"] + "/browser-base", cmd)
+              after = check(".", cmd)
+              summary = f"{cmd[0]} findings: base {before.total()}, candidate {after.total()}, new {(after-before).total()}"
+              print(summary)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+                  print(summary, file=stream)
+              if after - before:
+                  raise SystemExit("New findings need review")
+          PY
