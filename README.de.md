@@ -42,7 +42,7 @@ _macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
-  <img src="assets/readme/download-macos-apple-silicon.svg" alt="macOS Apple Silicon · Nicht verfügbar" width="190" height="52">
+  <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-pkg-v0.1.0-build5-arm64-81ad393dada9-70849b08/Agent-Authority-0.1.0-build5-macOS-arm64.pkg" title="macOS Apple Silicon · PKG aa-pkg-v0.1.0-build5-arm64-81ad393dada9-70849b08"><img src="assets/readme/download-macos-apple-silicon-pkg.svg" alt="Download macOS Apple Silicon · PKG" width="190" height="52"></a>
   &nbsp;
   <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-pkg-v0.1.0-build5-x86_64-81ad393dada9-04582c6f/Agent-Authority-0.1.0-build5-macOS-x86_64.pkg" title="macOS Intel · PKG aa-pkg-v0.1.0-build5-x86_64-81ad393dada9-04582c6f"><img src="assets/readme/download-macos-intel-pkg.svg" alt="Download macOS Intel · PKG" width="190" height="52"></a>
   &nbsp;

@@ -1,5 +1,8 @@
 {
   "aa-pkg-v0.1.0-build5-x86_64-81ad393dada9-04582c6f": {
     "Agent-Authority-0.1.0-build5-macOS-x86_64.pkg": "057d46d9ba38ee879d3f7b37ecd55d70e8d8e2952bf7ceafd610e2412f9cccf3"
+  },
+  "aa-pkg-v0.1.0-build5-arm64-81ad393dada9-70849b08": {
+    "Agent-Authority-0.1.0-build5-macOS-arm64.pkg": "92357bae4e61a615138a3d1530b08f65bd521941f41389a12512b1fc729556e1"
   }
 }
