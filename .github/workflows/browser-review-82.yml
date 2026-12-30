@@ -1,0 +1,136 @@
+name: Browser PR 82 pinned verification
+on:
+  push:
+    branches: [ci/browser-paths-234b7d46]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CANDIDATE: 234b7d46d206059cf97948a8e9d9e116087c8422
+      BASE: 442aee357b05b847f212eb36107ec2a2a6a8a89f
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 234b7d46d206059cf97948a8e9d9e116087c8422
+          fetch-depth: 6
+          persist-credentials: false
+      - name: Verify the exact candidate and its browser base
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git rev-parse HEAD~5)" = "$BASE"
+          git diff --check "$BASE" "$CANDIDATE"
+          git log -6 --format='%H %T'
+          echo "Verified browser commit $CANDIDATE on $BASE" >> "$GITHUB_STEP_SUMMARY"
+          mkdir "$RUNNER_TEMP/browser-base"
+          git archive "$BASE" | tar -x -C "$RUNNER_TEMP/browser-base"
+      - name: Debian Bookworm, non-root, offline synthetic state and recovery
+        run: |
+          set -eu
+          image=python@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+          docker pull "$image"
+          digest=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
+          echo "Debian image $digest" >> "$GITHUB_STEP_SUMMARY"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user 65534:65534 --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+            -v "$GITHUB_WORKSPACE:/src:ro" -w /src -e HOME=/tmp -e PYTHONPATH=tests \
+            "$digest" python -B -m unittest test_browser_paths test_browser_operations \
+            test_browser_auth test_browser_modules test_browser_production_http test_browser_repository
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.12"
+      - name: Verify repository and quota against the packaged browser
+        run: |
+          python -B scripts/package_browser.py --output "$RUNNER_TEMP/package"
+          python -B - <<'PYPROBE'
+          from scripts.check_browser_package import Probe
+          import os, pathlib, tempfile
+          p = Probe(pathlib.Path(os.environ["RUNNER_TEMP"]) / "package/agent-authority-browser.pyz")
+          with tempfile.TemporaryDirectory() as d:
+              p.repository_probe(pathlib.Path(d))
+          print(p.evidence["counts"])
+          PYPROBE
+      - name: Prepare review tools
+        run: python -m pip install pytest==8.4.2 ruff==0.17.0 bandit==1.9.4 mypy==2.4.0
+      - name: Lint and format every changed Python file
+        run: |
+          set -eu
+          mapfile -t files < <(git diff --name-only "$BASE" HEAD -- '*.py')
+          test "${#files[@]}" = 15
+          ruff check "${files[@]}"
+          ruff format --check "${files[@]}"
+      - name: Compare existing Bandit and strict mypy findings with the browser base
+        run: |
+          python - <<'PY'
+          from collections import Counter
+          import json, os, re, subprocess
+
+          def check(root, command):
+              result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+              if result.returncode not in (0, 1):
+                  raise SystemExit("Analysis failed: " + command[0])
+              if command[0] == "bandit":
+                  data = json.loads(result.stdout)
+                  if data["errors"] or not data["metrics"]["_totals"]["loc"]:
+                      raise SystemExit("Incomplete Bandit scan")
+                  items = [(r["filename"], r["test_id"], r["issue_text"],
+                            re.sub(r"^\d+\s+", "", r["code"], flags=re.M).strip())
+                           for r in data["results"]]
+              else:
+                  items = [re.sub(r":\d+(:\d+)?: error:", ": error:", line)
+                           for line in result.stdout.splitlines() if ": error:" in line]
+                  if "source file" not in result.stdout:
+                      raise SystemExit("Incomplete mypy scan")
+              if bool(items) != bool(result.returncode):
+                  raise SystemExit("Unexpected analysis result")
+              return Counter(items)
+
+          for cmd in (["bandit", "-q", "-r", "lab/", "agent_authority/", "-ll", "-f", "json", "-n", "1"],
+                      ["mypy", "lab/", "agent_authority/", "--strict", "--no-incremental"]):
+              before = check(os.environ["RUNNER_TEMP"] + "/browser-base", cmd)
+              after = check(".", cmd)
+              summary = f"{cmd[0]} findings: base {before.total()}, candidate {after.total()}, new {(after-before).total()}"
+              print(summary)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+                  print(summary, file=stream)
+              if after - before:
+                  raise SystemExit("New findings need review")
+          PY
+      - name: Full browser comparison, base and two candidate runs
+        if: ${{ !cancelled() }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os, subprocess, sys
+          import xml.etree.ElementTree as ET
+
+          def suite(root, label):
+              report = Path(os.environ["RUNNER_TEMP"]) / (label + ".xml")
+              tests = sorted(str(p.relative_to(root)) for p in (root / "tests").glob("test_browser*.py"))
+              proc = subprocess.run([sys.executable, "-m", "pytest", "-ra", "--tb=short",
+                                     "--junitxml=" + str(report), *tests], cwd=root)
+              if proc.returncode not in (0, 1):
+                  raise SystemExit("Cannot run tests on " + label)
+              cases = ET.parse(report).findall(".//testcase")
+              failed = sorted(c.get("classname") + "." + c.get("name") for c in cases
+                              if c.find("failure") is not None or c.find("error") is not None)
+              if not cases or bool(failed) != bool(proc.returncode):
+                  raise SystemExit("Invalid test result on " + label)
+              summary = f"{label}: {len(cases)} cases, failures {failed}"
+              print(summary, flush=True)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                  print(summary, file=out)
+              return failed
+
+          base = suite(Path(os.environ["RUNNER_TEMP"]) / "browser-base", "base")
+          first = suite(Path.cwd(), "candidate-1")
+          second = suite(Path.cwd(), "candidate-2")
+          if first or second:
+              if first == second == base:
+                  raise SystemExit("The same browser failures remain on both commits")
+              raise SystemExit("Browser suite failed on candidate")
+          PY
