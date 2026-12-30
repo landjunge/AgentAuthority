@@ -32,6 +32,19 @@ struct AgentAuthorityPaths {
     return true
   }
 
+  // Check for a second profile without treating an unrelated checkout as
+  // active app storage. Never descend through links, even dangling ones.
+  private func hasAlternateProfile() throws -> Bool {
+    var cursor = home
+    let alternate = relocated.appendingPathComponent("Agent Authority")
+    for component in alternate.pathComponents.dropFirst(home.pathComponents.count) {
+      cursor.appendPathComponent(component)
+      guard let s = try info(cursor) else { return false }
+      guard s.st_mode & S_IFMT == S_IFDIR else { throw PathError.unsafe }
+    }
+    return true
+  }
+
   // This UI does not need an empty profile to display a demo. Never create a
   // substitute when a previously bound support tree is unavailable.
   func validateProfile() throws {
@@ -43,7 +56,7 @@ struct AgentAuthorityPaths {
       guard link.st_uid == uid, target == relocated.path, try directory(relocated)
       else { throw PathError.unsafe }
       base = relocated
-    } else if try directory(relocated.appendingPathComponent("Agent Authority")) {
+    } else if try hasAlternateProfile() {
       throw PathError.unsafe
     }
     _ = try directory(base.appendingPathComponent("Agent Authority"), privateLeaf: true)
