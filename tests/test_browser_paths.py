@@ -305,3 +305,177 @@ class Rehearsal(unittest.TestCase):
             LocalReportRepository(self.data)
         self.assertEqual(wal.read_bytes(), b"pending")
         self.assertEqual(db.read_bytes(), before)
+
+
+class OperatorTransition(unittest.TestCase):
+    def setUp(self):
+        from ops import browser_operator as op
+
+        self.op = op
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.folder = self.root / "operations"
+        self.folder.mkdir(mode=0o700)
+        (self.root / "evidence/aa").mkdir(parents=True, mode=0o700)
+        self.script = self.folder / "browser_service.py"
+        self.script.write_bytes(b"old operator")
+        self.script.chmod(0o600)
+        self.new = (Path(op.__file__).parent / "browser_service.py").read_bytes()
+        self.assertEqual(op.sha(self.new), op.NEW)
+        self.active = op.sha(b"active")
+        self.release = self.root / "releases" / self.active[:20]
+        self.release.mkdir(parents=True)
+        (self.release / "browser.pyz").write_bytes(b"active")
+        (self.root / "current").symlink_to(self.release)
+        self.enterContext(
+            patch.multiple(
+                op,
+                ROOT=self.root,
+                OWNER=os.getuid(),
+                GROUP=os.getgid(),
+                OLD=op.sha(b"old operator"),
+            )
+        )
+
+    def transition(self, action="prepare", raw=None):
+        fd = self.op.locked_operations()
+        try:
+            return self.op.replace_operator(
+                action, self.active, self.new if raw is None else raw, fd
+            )
+        finally:
+            os.close(fd)
+
+    def test_operator_roundtrip_and_no_replay(self):
+        self.assertEqual(self.transition()["operator"], self.op.NEW)
+        self.assertEqual(self.script.read_bytes(), self.new)
+        with self.assertRaises(ValueError):
+            self.transition()
+        self.assertEqual(self.transition("restore")["operator"], self.op.OLD)
+        self.assertEqual(self.script.read_bytes(), b"old operator")
+        self.assertEqual((self.root / "current").resolve(), self.release)
+        self.assertEqual(self.script.stat().st_mode & 0o777, 0o600)
+
+    def test_operator_integrity_and_recovery(self):
+        with self.assertRaises(ValueError):
+            self.transition(raw=b"tampered")
+        with patch.object(os, "replace", side_effect=OSError):
+            with self.assertRaises(OSError):
+                self.transition()
+        self.assertEqual(self.script.read_bytes(), b"old operator")
+        self.transition()
+        backup = next(self.folder.glob("*.before-*"))
+        backup.write_bytes(b"wrong")
+        with self.assertRaises(ValueError):
+            self.transition("restore")
+        self.assertEqual(self.script.read_bytes(), self.new)
+
+    def test_operator_rejects_alias_drift_and_concurrent_operation(self):
+        fd = self.op.locked_operations()
+        try:
+            with self.assertRaises(BlockingIOError):
+                self.transition()
+        finally:
+            os.close(fd)
+        self.script.write_bytes(b"unknown")
+        with self.assertRaises(ValueError):
+            self.transition()
+        self.script.unlink()
+        self.script.symlink_to(self.folder / "missing")
+        with self.assertRaises(ValueError):
+            self.transition()
+        self.script.unlink()
+        self.script.write_bytes(b"old operator")
+        self.script.chmod(0o600)
+        (self.release / "browser.pyz").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            self.transition()
+
+    def test_private_receipt_and_uncertain_delivery(self):
+        from ops import update_account_package_20261017 as updater
+        from unittest.mock import Mock
+        import json
+
+        docs = self.root / "Documents"
+        docs.mkdir()
+        docs.chmod(0o707)
+        target = self.root / "Agent Authority Exports" / "prepare.json"
+        request = updater.request_for(
+            SimpleNamespace(
+                action="prepare", active_sha256=self.active, package=None, target_sha256=None
+            )
+        )
+        response = dict(passed=True, operator=updater.NEW, action="prepare", active=self.active)
+        remote = Mock(return_value=json.dumps(response).encode())
+        with self.assertRaises(ValueError):
+            updater.send_once(remote, request, docs / target.parent.name / target.name, self.root)
+        remote.assert_not_called()
+        updater.send_once(remote, request, target, self.root)
+        self.assertEqual(json.loads(target.read_bytes()), response)
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(target.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(docs.stat().st_mode & 0o777, 0o707)
+        self.assertEqual(list(docs.iterdir()), [])
+        with self.assertRaises(ValueError):
+            updater.send_once(remote, request, target, self.root)
+        remote.assert_called_once()
+        remote.reset_mock()
+        remote.side_effect = TimeoutError
+        pending = target.with_name("pending.json")
+        with self.assertRaises(TimeoutError):
+            updater.send_once(remote, request, pending, self.root)
+        self.assertEqual(json.loads(pending.read_bytes()), {"status": "unconfirmed"})
+        with self.assertRaises(ValueError):
+            updater.send_once(remote, request, pending, self.root)
+        remote.assert_called_once()
+
+    def test_receipt_rejects_links_and_wrong_result(self):
+        from ops import update_account_package_20261017 as updater
+        from unittest.mock import Mock
+
+        folder = self.root / "Agent Authority Exports"
+        folder.symlink_to(self.folder)
+        target = folder / "report.json"
+        request = {"action": "restore", "active": self.active}
+        remote = Mock(return_value=b'{"passed":true,"unexpected":"private"}')
+        with self.assertRaises(ValueError):
+            updater.send_once(remote, request, target, self.root)
+        folder.unlink()
+        folder.mkdir(mode=0o700)
+        target.symlink_to(folder / "missing")
+        with self.assertRaises(ValueError):
+            updater.send_once(remote, request, target, self.root)
+        remote.assert_not_called()
+        target.unlink()
+        with self.assertRaises(ValueError):
+            updater.send_once(remote, request, target, self.root)
+        self.assertNotIn(b"private", target.read_bytes())
+
+    def test_operator_requires_safe_server_receipt_tree_before_prepare(self):
+        evidence = self.root / "evidence/aa"
+        evidence.rmdir()
+        with self.assertRaises(FileNotFoundError):
+            self.transition()
+        evidence.symlink_to(self.folder)
+        with self.assertRaises(ValueError):
+            self.transition()
+        evidence.unlink()
+        evidence.mkdir(mode=0o700)
+        evidence.chmod(0o755)
+        with self.assertRaises(ValueError):
+            self.transition()
+        self.assertEqual(self.script.read_bytes(), b"old operator")
+        self.assertEqual(list(self.folder.glob("*.before-*")), [])
+
+    def test_restore_bound_to_preparation_package(self):
+        self.transition()
+        self.active = self.op.sha(b"other")
+        other = self.root / "releases" / self.active[:20]
+        other.mkdir()
+        (other / "browser.pyz").write_bytes(b"other")
+        (self.root / "current").unlink()
+        (self.root / "current").symlink_to(other)
+        with self.assertRaises(FileNotFoundError):
+            self.transition("restore")
+        self.assertEqual(self.script.read_bytes(), self.new)
