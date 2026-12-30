@@ -13,7 +13,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from agent_authority.browser_contracts import Principal, Problem, Scope
-from agent_authority.browser_repository import LocalReportRepository, StateLease
+from agent_authority.browser_repository import (
+    LocalReportRepository,
+    StateLease,
+    initialize_database,
+)
 
 
 def principal(subject="alice", source="source-a", job="job-a", adapters=("observations",)):
@@ -39,6 +43,7 @@ class BrowserRepositoryTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="aa-browser-repository-")
         self.state = Path(self.temp.name) / "state"
         self.state.mkdir(mode=0o700)
+        initialize_database(self.state)
         self.repository = LocalReportRepository(self.state)
 
     def tearDown(self):

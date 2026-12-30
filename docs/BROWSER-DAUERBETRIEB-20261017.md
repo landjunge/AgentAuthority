@@ -216,12 +216,10 @@ darf Root genau diese Markierung entfernen und `systemctl enable --now
 agent-authority-browser.service` über denselben Lock ausführen. Code-Rollback
 löscht niemals einen Sicherheitsstop.
 
-Codewechsel auf ein bereits privat vorhandenes, root-eigenes Paket verlangt den
-vollständigen SHA-256, aktuell ausschließlich der erste qualifizierte Release:
-
-```sh
-python3 "$AA_LOCK" ssh netcup python3 -B /opt/agent-authority-browser/operations/browser_service.py rollback-code f512ab6b5716ff097cdf9978ccd01bc26be6e03732989d747ffa947a3cd1c6f4
-```
+Codewechsel nur im bestätigten Wartungsfenster mit geprüftem Rückweg.
+Unter dem exklusiven Debian-Lock erwartet `rollback-code ZIEL_SHA256 AKTIV_SHA256`
+zwei unabhängig bestätigte volle Paket-Hashes. Keine Ableitung aus activation.json.
+Vorher Verzeichnis- und Kontobindungen sowie vollständige Rücksicherung prüfen.
 
 Stop, atomarer Release-Linkwechsel, Start und Bereitschaftsprüfung. Bei Fehler
 wird der vorige Link gestartet; scheitert auch das, bleibt AA sicher gestoppt.
@@ -301,3 +299,79 @@ Speicherung? Ohne diese Zuordnung wird keine reale ID als AA-Berechtigung
 übertragen. Hilfezentrum-E-Mailkontrolle genügt nicht als Agentenidentität.
 Für echte Quellen bleiben zusätzlich autorisierte Quelle, Verifier/Schlüsselpin
 und Aufbewahrung festzulegen; ein Reportdownload erzeugt keinen Vertrauensanker.
+
+## Abnahme des Pfadkandidaten
+
+Isoliert als normaler Benutzer (Python 3.12) im Repository prüfen
+
+    PYTHONPATH=tests python3 -B -m unittest test_browser_paths test_browser_operations test_browser_auth test_browser_modules test_browser_production_http
+
+Die Tests ersetzen Dienstbefehle und Bereitschaftsabfragen. Kein Nachweis der
+Debian-Installation, von systemd, der produktiven Konten oder der Auslieferung.
+Der Test mit SQLite-Backup umfasst die Berichte und deren Owner, keine Schlüssel.
+
+1. Vor dem Wartungsfenster Operationsdatei, Prüfsummen und Rückweg
+   unabhängig freigeben. Für jeden Schritt einen neuen JSON-Beleg unter
+   `~/Agent Authority Exports` angeben. Der Updater legt nur diesen privaten
+   Unterordner (0700) bei Bedarf an. Alternativ ist der gleiche Unterordner
+   unter einem sicheren, eigenen Documents erlaubt. Beschreibbare oder
+   verlinkte Eltern, Git-Verzeichnisse und bestehende Belege sind gesperrt.
+   Der lokale Beleg (0600) wird vor dem Aufruf reserviert. Bei fehlender
+   Quittung oder `unconfirmed` zuerst current, Operator, Paket und Belege
+   abgleichen. Keine automatische Wiederholung.
+2. Unter exklusivem Lock Benutzer, nologin, UID/GID, ACLs, Einheiten,
+   tatsächliches current, Interpreter, aktives und Rückpaket unabhängig bestätigen.
+   Keine Übernahme aus aa-private. Bei Altbestand keine Erstinitialisierung.
+3. Schreiberstillstand bestätigen. Geschütztes Vollbackup von Konfiguration,
+   Authentisierung, Schlüsseln, Programm, Betriebsbelegen und konsistenter
+   SQLite-Kopie anlegen. WAL berücksichtigen. Keine Locks wiederherstellen.
+   Vorab separat rücksichern, Hashmanifest, Dateirechte, Schema, integrity_check,
+   beide Konten und Quellenbindung prüfen. Keine echten Berichte exportieren.
+4. Erst mit separater Freigabe umstellen. Gleiche Datenbankidentität, korrekte
+   Prozesskette und Kontentrennung nach Neustart und zweitem Update nachweisen.
+   Code-Rückkehr setzt kompatibles Schema voraus. Bei Datenabweichung anhalten
+   und neuere Änderungen sichern. Keine automatische DB-Rücksetzung.
+
+Der gesonderte Live-Prüfer check_browser_recovery.py benötigt ebenfalls
+`--active-sha256` aus unabhängiger Freigabe. Gleicher Ziel- und Aktivhash
+prüft die Bindung ohne Wechsel. Der anschließende Stopptest unterbricht
+den Dienst und gehört ausschließlich in ein freigegebenes Wartungsfenster.
+
+### Datenbank vor dem Öffnen
+
+Nur die ausdrückliche Erstinitialisierung erzeugt eine neue Berichtsdatenbank.
+Dienst und Import setzen eine vorhandene private Datei und das unveränderte
+v1-Schema voraus. Nichtleere WAL- oder Journaldateien, fremde Tabellen und
+abweichende Schemata sperren das normale Öffnen. Bei einem Stopp den gesamten
+Bestand einschließlich Nebenfiles sichern und getrennt prüfen. Keine Dateien
+löschen und keine erneute Initialisierung versuchen. Der Schemaabgleich allein
+belegt keine fachliche Zuordnung zu einem bestimmten Konto.
+
+
+### Getrennte Operator- und Paketfreigabe
+
+Nur im freigegebenen Einzelzeitfenster nach den obigen Sicherungen.
+`ops/update_account_package_20261017.py` benötigt die benachbarten Dateien
+`browser_operator.py`, `browser_service.py` und `deploy_browser.py`.
+Alle Schritte verlangen `--active-sha256` mit dem unabhängig geprüften
+vollen Pakethash und `--evidence` mit einem neuen absoluten JSON-Pfad.
+Die gemeinsame lokale Sperre und die exklusive Verzeichnissperre auf dem
+Server ersetzen keine Koordination mit anderen Wartungswerkzeugen.
+
+1. `--action prepare` akzeptiert ausschließlich die in `browser_operator.py`
+   festgelegte alte und neue Operationsdatei. Das geschützte serverseitige
+   Belegverzeichnis `evidence/aa` (0700) muss bereits vorhanden sein. Prüfen, dass der neue Hash
+   dem freigegebenen Quellstand entspricht. Die alte Datei wird unter
+   `operations/browser_service.py.before-<alter Operatorhash>-<aktiver Pakethash>`
+   separat gesichert, zurückgelesen und erst danach atomar ersetzt.
+   Kein Dienststopp. Ergebnis und Hash vor dem nächsten Schritt prüfen.
+2. `--action update` erfordert separat `--package` und `--target-sha256`.
+   Die saubere eingebettete Paketbeschreibung muss mit der benachbarten
+   PACKAGE-MANIFEST.json übereinstimmen. Nur der neue Operator ist zulässig.
+   Der Server behält seinen Beleg in `/opt/agent-authority-browser/evidence/aa`.
+3. Bei notwendiger Rückkehr zuerst mit dem neuen Operator und kompatiblen
+   Daten `rollback-code ALT_PAKETHASH AKTUELLER_PAKETHASH` unter der
+   Wartungssperre ausführen. Erst nach geprüfter Rückkehr zum ursprünglichen
+   Paket kann `--action restore` die verifizierte alte Operationsdatei
+   zurückspielen. Bei abgebrochener Vorbereitung den Istzustand zuerst
+   feststellen. Kein automatisches Zurücksetzen von Daten oder Schlüsseln.

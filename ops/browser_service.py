@@ -19,6 +19,7 @@ import time
 import venv
 from pathlib import Path
 
+PROGRAM_UID = 0
 ROOT = Path("/opt/agent-authority-browser")
 STATE = Path("/var/lib/agent-authority-browser")
 CONFIG = Path("/etc/agent-authority-browser")
@@ -140,14 +141,91 @@ def wait_ready():
     raise RuntimeError("private application readiness failed")
 
 
+def absent(path):
+    # exists() treats dangling links and some inaccessible paths as absent.
+    require(path.is_absolute() and ".." not in path.parts, "absolute path required")
+    for item in (*reversed(path.parents), path):
+        try:
+            info = item.lstat()
+        except FileNotFoundError:
+            return True
+        require(not stat.S_ISLNK(info.st_mode), "unexpected installation alias")
+    return False
+
+
+def fresh_install():
+    for path in (ROOT, STATE, CONFIG, UNIT, SLICE, SOCKET, BACKUP.parent):
+        require(absent(path), "existing or partial installation")
+    try:
+        pwd.getpwnam("aa-browser")
+    except KeyError:
+        return
+    raise ValueError("existing service identity")
+
+
+def owned(path, owner, mode, directory=False):
+    require(not absent(path), "missing installation component")
+    info = path.lstat()
+    require(
+        (info.st_uid, info.st_gid) == owner and stat.S_IMODE(info.st_mode) == mode,
+        "wrong profile owner or permissions",
+    )
+    require(
+        stat.S_ISDIR(info.st_mode)
+        if directory
+        else stat.S_ISREG(info.st_mode) and info.st_nlink == 1,
+        "unexpected file type",
+    )
+    return info.st_dev, info.st_ino
+
+
+def check_release(pin, gid):
+    require(len(pin) == 64 and all(c in "0123456789abcdef" for c in pin), "full pin required")
+    release = ROOT / "releases" / pin[:20]
+    for folder in (ROOT, ROOT / "releases", release):
+        owned(folder, (PROGRAM_UID, gid), 0o750, True)
+    package = release / "browser.pyz"
+    owned(package, (PROGRAM_UID, gid), 0o640)
+    require(digest(package) == pin, "package changed")
+    return release
+
+
+def switch_plan(active, target):
+    require(absent(ROOT / "SECURITY-STOP"), "security stop remains latched")
+    account = pwd.getpwnam("aa-browser")
+    pair = account.pw_uid, account.pw_gid
+    require(
+        0 not in pair and account.pw_dir == str(STATE) and account.pw_shell == "/usr/sbin/nologin",
+        "service identity",
+    )
+    previous = check_release(active, pair[1])
+    candidate = check_release(target, pair[1])
+    current = ROOT / "current"
+    require(
+        current.is_symlink()
+        and current.lstat().st_uid == PROGRAM_UID
+        and current.resolve(strict=True) == previous
+        and current.readlink() in (previous, previous.relative_to(ROOT)),
+        "active binding",
+    )
+    for name in ("current.next", "current.account-update"):
+        require(absent(ROOT / name), "switch blocked")
+    data = STATE / "data"
+    identity = [owned(folder, pair, 0o700, True) for folder in (STATE, data)]
+    for item in (data / "config.json", data / "reports.sqlite3", STATE / "proxy.token"):
+        identity.append(owned(item, pair, 0o600))
+    for suffix in ("-wal", "-shm", "-journal"):
+        item = data / ("reports.sqlite3" + suffix)
+        if not absent(item):
+            owned(item, pair, 0o600)
+    return previous, candidate, identity
+
+
 def install(package, expected):
     require(
         os.getuid() == 0 and digest(package) == expected, "root and exact package hash required"
     )
-    require(
-        not any(p.exists() for p in (ROOT, STATE, CONFIG, UNIT, SLICE, SOCKET, BACKUP)),
-        "existing or partial private installation; refuse duplicate provisioning",
-    )
+    fresh_install()
     require(MARKER not in CADDY.read_text(), "private route already present")
     BACKUP.mkdir(parents=True, mode=0o700)
     shutil.copy2(CADDY, BACKUP / "Caddyfile.before")
@@ -228,31 +306,69 @@ def install(package, expected):
 
 def resume_pre_init(package, expected):
     """Only the precisely verified first-install stop before account initialization."""
-    require(os.getuid() == 0 and digest(package) == expected, 'root and exact package hash required')
-    require(not any(p.exists() for p in (STATE / 'data', STATE / 'proxy.token', CONFIG / 'operator-access.json', UNIT, SLICE)), 'not the pre-init stop; refuse ambiguous resume')
-    before = json.loads((BACKUP / 'before.json').read_text())
-    require(digest(CADDY) == before['caddy_sha256'] and digest(BACKUP / 'Caddyfile.before') == before['caddy_sha256'], 'shared proxy changed before resume')
-    account = pwd.getpwnam('aa-browser')
-    require(account.pw_shell == '/usr/sbin/nologin' and account.pw_dir == str(STATE), 'unexpected service user')
+    require(
+        os.getuid() == 0 and digest(package) == expected, "root and exact package hash required"
+    )
+    require(
+        all(
+            absent(p)
+            for p in (
+                STATE / "data",
+                STATE / "proxy.token",
+                CONFIG / "operator-access.json",
+                UNIT,
+                SLICE,
+            )
+        ),
+        "not the pre-init stop; refuse ambiguous resume",
+    )
+    before = json.loads((BACKUP / "before.json").read_text())
+    require(
+        digest(CADDY) == before["caddy_sha256"]
+        and digest(BACKUP / "Caddyfile.before") == before["caddy_sha256"],
+        "shared proxy changed before resume",
+    )
+    account = pwd.getpwnam("aa-browser")
+    require(
+        account.pw_shell == "/usr/sbin/nologin" and account.pw_dir == str(STATE),
+        "unexpected service user",
+    )
     uid, gid = account.pw_uid, account.pw_gid
-    require(uid != 0 and gid != 0, 'unprivileged service user required')
-    release = ROOT / 'releases' / expected[:20]
-    require((ROOT / 'current').resolve() == release and digest(release / 'browser.pyz') == expected, 'partial release mismatch')
-    provenance = json.loads((ROOT / 'runtime-provenance.json').read_text())
-    require(provenance['source'] == str(KH_RELEASE / 'runtime/lib/python3.13/site-packages'), 'unexpected runtime provenance')
-    dst = ROOT / 'runtime/lib/python3.13/site-packages'
-    require(all(digest(dst / name) == value for name, value in provenance['files'].items()), 'partial runtime mismatch')
+    require(uid != 0 and gid != 0, "unprivileged service user required")
+    release = check_release(expected, gid)
+    require(
+        (ROOT / "current").resolve() == release and digest(release / "browser.pyz") == expected,
+        "partial release mismatch",
+    )
+    provenance = json.loads((ROOT / "runtime-provenance.json").read_text())
+    require(
+        provenance["source"] == str(KH_RELEASE / "runtime/lib/python3.13/site-packages"),
+        "unexpected runtime provenance",
+    )
+    dst = ROOT / "runtime/lib/python3.13/site-packages"
+    require(
+        all(digest(dst / name) == value for name, value in provenance["files"].items()),
+        "partial runtime mismatch",
+    )
     for directory, owner in ((ROOT, 0), (CONFIG, 0), (STATE, uid), (SOCKET, uid)):
         info = directory.lstat()
-        require(stat.S_ISDIR(info.st_mode) and info.st_uid == owner and not info.st_mode & 0o022, 'unexpected partial directory')
-        require(stat.S_IMODE(info.st_mode) in ({0o700, 0o750} if directory == ROOT else {0o700}), 'unexpected partial directory mode')
-        require(info.st_gid == (0 if directory == CONFIG else gid), 'unexpected partial directory group')
+        require(
+            stat.S_ISDIR(info.st_mode) and info.st_uid == owner and not info.st_mode & 0o022,
+            "unexpected partial directory",
+        )
+        require(
+            stat.S_IMODE(info.st_mode) in ({0o700, 0o750} if directory == ROOT else {0o700}),
+            "unexpected partial directory mode",
+        )
+        require(
+            info.st_gid == (0 if directory == CONFIG else gid), "unexpected partial directory group"
+        )
     ROOT.chmod(0o750)
     finish_install(release, expected, uid, gid, before)
 
 
 def finish_install(release, expected, uid, gid, before):
-    runtime = ROOT / 'runtime'
+    runtime = ROOT / "runtime"
     # No secret stdout: init's one-time values are captured in memory.
     output = run(
         "runuser",
@@ -440,25 +556,70 @@ def activate_proxy(hashes, token, release, expected, before):
 
 def recover_socket_namespace(package_hash):
     """Guarded recovery of the first failed activation; no account/state recreation."""
-    require(not (ROOT / 'activation.json').exists(), 'already activated; use normal code operations')
-    marker = ROOT / 'SECURITY-STOP'
-    require(marker.is_file(), 'failed activation stop marker required')
-    before = json.loads((BACKUP / 'before.json').read_text())
-    require(digest(CADDY) == before['caddy_sha256'], 'proxy changed; refuse recovery')
-    release = (ROOT / 'current').resolve(strict=True)
-    require(release == ROOT / 'releases' / package_hash[:20] and digest(release / 'browser.pyz') == package_hash, 'exact existing package required')
-    require(run('systemctl', 'show', NAME, '-p', 'MainPID', '--value', text=True).strip() == '0', 'stop existing workers before recovery')
-    credentials = json.loads((CONFIG / 'operator-access.json').read_text())
-    require(credentials['synthetic'] is True and set(credentials['accounts']) == {'alice', 'bob'}, 'existing synthetic account contract required')
-    token = (STATE / 'proxy.token').read_text().strip()
+    require(
+        not (ROOT / "activation.json").exists(), "already activated; use normal code operations"
+    )
+    marker = ROOT / "SECURITY-STOP"
+    require(marker.is_file(), "failed activation stop marker required")
+    before = json.loads((BACKUP / "before.json").read_text())
+    require(digest(CADDY) == before["caddy_sha256"], "proxy changed; refuse recovery")
+    release = (ROOT / "current").resolve(strict=True)
+    require(
+        release == ROOT / "releases" / package_hash[:20]
+        and digest(release / "browser.pyz") == package_hash,
+        "exact existing package required",
+    )
+    require(
+        run("systemctl", "show", NAME, "-p", "MainPID", "--value", text=True).strip() == "0",
+        "stop existing workers before recovery",
+    )
+    credentials = json.loads((CONFIG / "operator-access.json").read_text())
+    require(
+        credentials["synthetic"] is True and set(credentials["accounts"]) == {"alice", "bob"},
+        "existing synthetic account contract required",
+    )
+    token = (STATE / "proxy.token").read_text().strip()
     old = UNIT.read_text()
-    require(old.count('--bind unix:' + str(SOCKET) + '/browser.sock') == 1 and 'BindPaths=' not in old, 'unexpected original socket unit')
-    new = old.replace('--bind unix:' + str(SOCKET) + '/browser.sock', '--bind unix:/run/agent-authority-browser/browser.sock')
-    new = new.replace('WorkingDirectory=' + str(ROOT) + '/current\n', 'WorkingDirectory=' + str(ROOT) + '/current\nRuntimeDirectory=agent-authority-browser\nRuntimeDirectoryMode=0750\nRuntimeDirectoryPreserve=yes\nBindPaths=' + str(SOCKET) + ':/run/agent-authority-browser\n')
-    new = new.replace('ReadWritePaths=' + str(STATE) + ' ' + str(SOCKET), 'ReadWritePaths=' + str(STATE) + ' /run/agent-authority-browser')
-    write(BACKUP / 'socket-unit.before', old)
+    require(
+        old.count("--bind unix:" + str(SOCKET) + "/browser.sock") == 1 and "BindPaths=" not in old,
+        "unexpected original socket unit",
+    )
+    new = old.replace(
+        "--bind unix:" + str(SOCKET) + "/browser.sock",
+        "--bind unix:/run/agent-authority-browser/browser.sock",
+    )
+    new = new.replace(
+        "WorkingDirectory=" + str(ROOT) + "/current\n",
+        "WorkingDirectory="
+        + str(ROOT)
+        + "/current\nRuntimeDirectory=agent-authority-browser\nRuntimeDirectoryMode=0750\nRuntimeDirectoryPreserve=yes\nBindPaths="
+        + str(SOCKET)
+        + ":/run/agent-authority-browser\n",
+    )
+    new = new.replace(
+        "ReadWritePaths=" + str(STATE) + " " + str(SOCKET),
+        "ReadWritePaths=" + str(STATE) + " /run/agent-authority-browser",
+    )
+    write(BACKUP / "socket-unit.before", old)
     UNIT.write_text(new)
-    hashes = {name: run('docker', 'exec', '-i', '4allpass-caddy-1', 'caddy', 'hash-password', '--algorithm', 'bcrypt', '--bcrypt-cost', '10', input=(password+'\n').encode()).decode().strip() for name, password in credentials['accounts'].items()}
+    hashes = {
+        name: run(
+            "docker",
+            "exec",
+            "-i",
+            "4allpass-caddy-1",
+            "caddy",
+            "hash-password",
+            "--algorithm",
+            "bcrypt",
+            "--bcrypt-cost",
+            "10",
+            input=(password + "\n").encode(),
+        )
+        .decode()
+        .strip()
+        for name, password in credentials["accounts"].items()
+    }
     # Explicit root recovery of this diagnosed provisioning error only.
     marker.unlink()
     activate_proxy(hashes, token, release, package_hash, before)
@@ -487,38 +648,71 @@ def rollback_proxy():
     print("private route removed; own service disabled; state, releases and backups retained")
 
 
-def rollback_code(package_hash):
+def update_package(raw, expected, active, source):
+    """Called under the same exclusive maintenance lock as rollback_code."""
+    pin = hashlib.sha256(raw).hexdigest()
+    require(pin == expected and pin != active, "target package mismatch")
+    require(len(source) == 40 and all(c in "0123456789abcdef" for c in source), "source commit")
+    previous = switch_plan(active, active)[0]
+    evidence = ROOT / "evidence/aa"
     require(
-        len(package_hash) == 64 and all(c in "0123456789abcdef" for c in package_hash),
-        "exact lowercase package hash required",
+        not absent(evidence)
+        and evidence.is_dir()
+        and evidence.stat().st_uid == PROGRAM_UID
+        and not evidence.stat().st_mode & 0o022,
+        "unapproved evidence directory",
     )
-    require(
-        not (ROOT / "SECURITY-STOP").exists(),
-        "security stop remains latched; code switch cannot clear it",
-    )
-    target = ROOT / "releases" / package_hash[:20]
-    info = (target / "browser.pyz").lstat()
-    require(
-        stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022,
-        "root-owned immutable release package required",
-    )
-    require(digest(target / "browser.pyz") == package_hash, "release package hash mismatch")
-    previous = (ROOT / "current").resolve(strict=True)
+    receipt = evidence / ("aa-package-update-" + pin + ".json")
+    require(absent(receipt), "existing receipt")
+    release = ROOT / "releases" / pin[:20]
+    release.mkdir(mode=0o700)
+    package = release / "browser.pyz"
+    write(package, raw)
+    gid = pwd.getpwnam("aa-browser").pw_gid
+    for path, mode in ((package, 0o640), (release, 0o750)):
+        os.chown(path, PROGRAM_UID, gid)
+        path.chmod(mode)
+    rollback_code(pin, active)
+    result = {
+        "passed": True,
+        "aa_source_commit": source,
+        "aa_package_sha256": pin,
+        "previous_release": str(previous),
+        "active_release": str(release),
+        "data_or_key_replacement": False,
+        "foreign_agent_identity": "unknown",
+        "private_readiness_401": True,
+    }
+    write(receipt, json.dumps(result, indent=2))
+    return result
+
+
+def rollback_code(package_hash, active_hash):
+    plan = switch_plan(active_hash, package_hash)
+    previous, target, _ = plan
+    if previous == target:
+        return
     new = ROOT / "current.next"
-    require(not os.path.lexists(new), "unfinished previous code switch; inspect before retry")
     run("systemctl", "stop", NAME)
     try:
+        require(switch_plan(active_hash, package_hash) == plan, "changed during stop")
         os.symlink(target, new)
         os.replace(new, ROOT / "current")
         run("systemctl", "start", NAME)
+        require(switch_plan(package_hash, active_hash)[2] == plan[2], "profile changed")
         wait_ready()
     except BaseException:
-        subprocess.run(["systemctl", "stop", NAME], capture_output=True, check=False)
-        if new.is_symlink():
-            new.unlink()
-        os.symlink(previous, new)
-        os.replace(new, ROOT / "current")
         try:
+            run("systemctl", "stop", NAME)
+            if new.is_symlink() and new.readlink() == target:
+                new.unlink()
+            require(absent(new), "unexpected pending switch")
+            current = (ROOT / "current").resolve(strict=True)
+            if current == target:
+                require(switch_plan(package_hash, active_hash)[2] == plan[2], "unsafe return")
+                os.symlink(previous, new)
+                os.replace(new, ROOT / "current")
+            require(switch_plan(active_hash, active_hash)[2] == plan[2], "unsafe recovery")
             run("systemctl", "start", NAME)
             wait_ready()
         except BaseException:  # noqa: BLE001 - restoration failure must leave the persistent stop latched.
@@ -547,6 +741,6 @@ if __name__ == "__main__":
     elif action == "rollback-proxy":
         rollback_proxy()
     elif action == "rollback-code":
-        rollback_code(sys.argv[2])
+        rollback_code(sys.argv[2], sys.argv[3])
     else:
         raise SystemExit("unknown operation")

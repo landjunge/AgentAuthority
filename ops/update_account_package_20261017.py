@@ -1,39 +1,165 @@
-"""Exact private AA package update; preserves existing data, keys and limits."""
+"""Explicit operator preparation, package update or operator restoration."""
+
 import argparse
 import base64
 import hashlib
+import io
 import json
+import os
+import stat
+import zipfile
 from pathlib import Path
-from deploy_browser import remote
 
-PROGRAM=r'''
-import base64,grp,hashlib,json,os,socket,subprocess,sys,time
-from pathlib import Path
-os.umask(0o077);data=json.load(sys.stdin)
-raw=base64.b64decode(data['package']);digest=hashlib.sha256(raw).hexdigest();assert digest==data['sha256']
-root=Path('/opt/agent-authority-browser');target=root/'current';previous=str(target.resolve());release=root/'releases'/('account-'+digest[:20]);assert not release.exists();release.mkdir(mode=0o750)
-(release/'browser.pyz').write_bytes(raw)
-for p in (release,release/'browser.pyz'):
- os.chown(p,0,grp.getgrnam('aa-browser').gr_gid);p.chmod(0o750 if p.is_dir() else 0o640)
-link=target.with_name('current.account-update');assert not link.exists();link.symlink_to(release);os.replace(link,target)
-subprocess.run(['systemctl','restart','agent-authority-browser.service'],check=True,timeout=40)
-token=Path('/var/lib/agent-authority-browser/proxy.token').read_text().strip()
-request=('GET /agent-authority/api/session HTTP/1.0\r\nHost: v2202608211799501333.goodsrv.de\r\nX-AA-Proxy-Token: '+token+'\r\n\r\n').encode()
-ready=False
-for attempt in range(40):
- try:
-  with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as c:
-   c.settimeout(.5);c.connect('/opt/4allpass/sites/.aa-transport/browser.sock');c.sendall(request);status=c.recv(128).split(b'\r\n')[0].split(b' ')[1]
-   if status==b'401':ready=True;break
- except OSError:pass
- time.sleep(.1)
-assert ready,'AA private readiness failure'
-a=Path('/var/lib/ki-hilfezentrum/aa-service.key').read_bytes();b=Path('/var/lib/agent-authority-browser/help-service.key').read_bytes();assert a==b
-result={'passed':True,'aa_source_commit':data['source_commit'],'aa_package_sha256':digest,'previous_release':previous,'active_release':str(release),'own_service_key_file_sha256':hashlib.sha256(a).hexdigest(),'data_or_key_replacement':False,'foreign_agent_identity':'unknown','private_readiness_401':True}
-path=Path('/var/backups/ki-hilfezentrum/20261017-own-service-grants')/('aa-package-update-'+digest[:12]+'.json');path.write_text(json.dumps(result,indent=2));print(json.dumps(result))
-'''
-if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--package',type=Path,required=True);p.add_argument('--evidence',type=Path,required=True);a=p.parse_args()
- raw=a.package.read_bytes();manifest=json.loads(a.package.with_name('PACKAGE-MANIFEST.json').read_text());assert manifest['sourceClean']
- payload=json.dumps({'package':base64.b64encode(raw).decode(),'sha256':hashlib.sha256(raw).hexdigest(),'source_commit':manifest['sourceCommit']}).encode()
- out=remote(PROGRAM,payload);a.evidence.write_bytes(out);a.evidence.chmod(0o600);print(out.decode())
+if __package__:
+    from .browser_operator import NEW, OLD
+else:
+    from browser_operator import NEW, OLD
+
+PROGRAM = (
+    Path(__file__).with_name("browser_operator.py").read_text()
+    + r"""
+import base64,contextlib,io,json,runpy,sys
+os.umask(0o077)
+data=json.load(sys.stdin)
+active=data["active"]
+action=data["action"]
+raw=base64.b64decode(data["payload"],validate=True)
+fd=locked_operations()
+try:
+    if action in ("prepare","restore"):
+        result=replace_operator(action,active,raw,fd)
+    else:
+        require(action=="update" and sha(raw)==data["sha256"] and sha(raw)!=active)
+        script=ROOT/"operations/browser_service.py"
+        check_evidence()
+        checked_file(script,NEW)
+        ops=runpy.run_path(str(script))
+        a=Path('/var/lib/ki-hilfezentrum/aa-service.key').read_bytes()
+        b=Path('/var/lib/agent-authority-browser/help-service.key').read_bytes()
+        require(a and a==b)
+        with contextlib.redirect_stdout(io.StringIO()):
+            result=ops["update_package"](raw,sha(raw),active,data["source_commit"])
+        result={"passed":result["passed"], "action":action,"operator":NEW, "active":active,
+                "aa_package_sha256":result["aa_package_sha256"],
+                "aa_source_commit":result["aa_source_commit"]}
+    print(json.dumps(result))
+finally:
+    os.close(fd)
+"""
+)
+
+
+def check_folder(path, private=False):
+    st = path.lstat()
+    if (
+        not stat.S_ISDIR(st.st_mode)
+        or st.st_uid != os.getuid()
+        or st.st_mode & 0o022
+        or (private and stat.S_IMODE(st.st_mode) != 0o700)
+        or os.path.lexists(path / ".git")
+    ):
+        raise ValueError("unsafe evidence directory")
+
+
+def export_path(path, home):
+    if not home.is_absolute() or home.resolve(strict=True) != home:
+        raise ValueError("invalid home")
+    check_folder(home)
+    if path.suffix != ".json" or path.name.startswith(".") or ".." in path.parts:
+        raise ValueError("new JSON receipt required")
+    if path.parent == home / "Documents/Agent Authority Exports":
+        check_folder(home / "Documents")
+    elif path.parent != home / "Agent Authority Exports":
+        raise ValueError("outside receipt directory")
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    check_folder(path.parent, private=True)
+    if os.path.lexists(path):
+        raise ValueError("receipt already exists")
+    return path
+
+
+def send_once(remote, request, evidence, home):
+    target = export_path(evidence, home)
+    parent = os.open(target.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if not os.path.samestat(os.fstat(parent), target.parent.lstat()):
+            raise ValueError("changed receipt directory")
+        check_folder(target.parent, private=True)
+        fd = os.open(
+            target.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=parent
+        )
+        with os.fdopen(fd, "wb") as stream:
+            # Leave a durable reservation on ambiguous delivery. Never replay.
+            stream.write(b'{"status":"unconfirmed"}\n')
+            stream.flush()
+            os.fsync(fd)
+            os.fsync(parent)
+            result = json.loads(remote(PROGRAM, json.dumps(request).encode()))
+            action = request["action"]
+            expected = {
+                "passed": True,
+                "action": action,
+                "operator": OLD if action == "restore" else NEW,
+                "active": request["active"],
+            }
+            if action == "update":
+                expected.update(
+                    aa_package_sha256=request["sha256"], aa_source_commit=request["source_commit"]
+                )
+            if result != expected or result["passed"] is not True:
+                raise ValueError("unconfirmed result; reconcile before proceeding")
+            if not os.path.samestat(os.fstat(fd), target.lstat()) or os.fstat(fd).st_nlink != 1:
+                raise ValueError("receipt replaced")
+            stream.seek(0)
+            stream.write(json.dumps(expected, indent=2).encode())
+            stream.truncate()
+            stream.flush()
+            os.fsync(fd)
+    finally:
+        os.close(parent)
+
+
+def request_for(a):
+    if len(a.active_sha256) != 64 or any(c not in "0123456789abcdef" for c in a.active_sha256):
+        raise ValueError("full active hash required")
+    request = {"active": a.active_sha256, "action": a.action}
+    if a.action == "update":
+        if not a.package or not a.target_sha256 or a.active_sha256 == a.target_sha256:
+            raise ValueError("distinct package and target hash required")
+        raw = a.package.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != a.target_sha256:
+            raise ValueError("unapproved package")
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            embedded = archive.read("PACKAGE-MANIFEST.json")
+        manifest = json.loads(embedded)
+        if (
+            manifest["sourceClean"] is not True
+            or embedded != a.package.with_name("PACKAGE-MANIFEST.json").read_bytes()
+        ):
+            raise ValueError("unapproved manifest")
+        request.update(sha256=a.target_sha256, source_commit=manifest["sourceCommit"])
+    else:
+        if a.package or a.target_sha256:
+            raise ValueError("operator transition must be separate")
+        raw = (
+            Path(__file__).with_name("browser_service.py").read_bytes()
+            if a.action == "prepare"
+            else b""
+        )
+        if a.action == "prepare" and hashlib.sha256(raw).hexdigest() != NEW:
+            raise ValueError("unapproved operator")
+    request["payload"] = base64.b64encode(raw).decode()
+    return request
+
+
+if __name__ == "__main__":
+    from deploy_browser import remote
+
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--action", choices=("prepare", "update", "restore"), default="update")
+    p.add_argument("--package", type=Path)
+    p.add_argument("--evidence", type=Path, required=True)
+    p.add_argument("--active-sha256", required=True)
+    p.add_argument("--target-sha256")
+    a = p.parse_args()
+    send_once(remote, request_for(a), a.evidence, Path.home())

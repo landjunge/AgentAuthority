@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -80,18 +81,30 @@ class BrowserOperationsTests(unittest.TestCase):
         target.mkdir()
         (target / "browser.pyz").write_bytes(source.read_bytes())
         (ops.ROOT / "current").symlink_to(previous)
-        original_lstat = Path.lstat
-
-        def fixture_owner(path):
-            info = original_lstat(path)
-            if path == target / "browser.pyz":
-                return SimpleNamespace(st_mode=info.st_mode, st_uid=0)
-            return info
-
-        return previous, target, package_hash, fixture_owner
+        active = ops.digest(previous / "browser.pyz")
+        previous = previous.rename(previous.parent / active[:20])
+        (ops.ROOT / "current").unlink()
+        (ops.ROOT / "current").symlink_to(previous)
+        for folder in (ops.ROOT, previous.parent, previous, target):
+            folder.chmod(0o750)
+        for folder in (previous, target):
+            (folder / "browser.pyz").chmod(0o640)
+        ops.STATE.chmod(0o700)
+        (ops.STATE / "data").mkdir(mode=0o700)
+        for item in ("data/config.json", "data/reports.sqlite3", "proxy.token"):
+            ops.write(ops.STATE / item, b"fixture")
+        self.enterContext(patch.object(ops, "PROGRAM_UID", os.getuid()))
+        user = SimpleNamespace(
+            pw_dir=str(ops.STATE),
+            pw_shell="/usr/sbin/nologin",
+            pw_uid=os.getuid(),
+            pw_gid=os.getgid(),
+        )
+        self.enterContext(patch.object(ops.pwd, "getpwnam", return_value=user))
+        return previous, target, package_hash, active
 
     def test_failed_code_start_restores_previous_release_without_clearing_a_stop(self):
-        previous, _, package_hash, fixture_owner = self.releases()
+        previous, _, package_hash, active = self.releases()
         attempts = []
 
         def command(*args):
@@ -101,28 +114,22 @@ class BrowserOperationsTests(unittest.TestCase):
                     raise subprocess.CalledProcessError(1, args)
 
         self.command.side_effect = command
-        with (
-            patch.object(Path, "lstat", fixture_owner),
-            self.assertRaises(subprocess.CalledProcessError),
-        ):
-            ops.rollback_code(package_hash)
+        with self.assertRaises(subprocess.CalledProcessError):
+            ops.rollback_code(package_hash, active)
         self.assertEqual((ops.ROOT / "current").resolve(), previous)
         self.assertEqual(len(attempts), 2)
         self.assertFalse((ops.ROOT / "SECURITY-STOP").exists())
 
     def test_failed_code_and_failed_restoration_latch_the_service(self):
-        previous, _, package_hash, fixture_owner = self.releases()
+        previous, _, package_hash, active = self.releases()
 
         def command(*args):
             if args[:2] == ("systemctl", "start"):
                 raise subprocess.CalledProcessError(1, args)
 
         self.command.side_effect = command
-        with (
-            patch.object(Path, "lstat", fixture_owner),
-            self.assertRaises(subprocess.CalledProcessError),
-        ):
-            ops.rollback_code(package_hash)
+        with self.assertRaises(subprocess.CalledProcessError):
+            ops.rollback_code(package_hash, active)
         self.assertEqual((ops.ROOT / "current").resolve(), previous)
         self.assertTrue((ops.ROOT / "SECURITY-STOP").exists())
         self.subprocess.assert_any_call(
@@ -132,9 +139,28 @@ class BrowserOperationsTests(unittest.TestCase):
     def test_code_switch_cannot_clear_persistent_security_stop(self):
         (ops.ROOT / "SECURITY-STOP").write_text("operator stop")
         with self.assertRaisesRegex(ValueError, "remains latched"):
-            ops.rollback_code("a" * 64)
+            ops.rollback_code("a" * 64, "b" * 64)
         self.command.assert_not_called()
 
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_recovery_requires_confirmed_current_before_any_stop(self):
+        from ops import check_browser_recovery as exercise
+
+        _, _, _, active = self.releases()
+        with (
+            patch.object(exercise.importlib.util, "module_from_spec", return_value=ops),
+            patch.object(
+                exercise.importlib.util,
+                "spec_from_file_location",
+                return_value=SimpleNamespace(loader=SimpleNamespace(exec_module=lambda _: None)),
+            ),
+            patch.object(ops, "rollback_code", wraps=ops.rollback_code) as switch,
+            self.assertRaises((ValueError, FileNotFoundError)),
+        ):
+            exercise.exercise("a" * 64)
+        switch.assert_called_once_with("a" * 64, "a" * 64)
+        self.command.assert_not_called()
+        self.assertEqual(ops.digest(ops.ROOT / "current/browser.pyz"), active)

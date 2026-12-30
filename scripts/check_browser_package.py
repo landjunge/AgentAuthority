@@ -140,6 +140,7 @@ try:
     ))
     states = root / 'states'
     states.mkdir(mode=0o700)
+    repository_module.initialize_database(states)
     first = repository_module.LocalReportRepository(states)
     repositories.append(first)
     expected = {}
@@ -163,6 +164,7 @@ try:
 
     quota = root / 'quota'
     quota.mkdir(mode=0o700)
+    repository_module.initialize_database(quota)
     first = repository_module.LocalReportRepository(quota)
     repositories.append(first)
     for number in range(1, 50):
@@ -305,8 +307,10 @@ class Probe:
             required_static = BROWSER_STATIC + (SHOWBOX_STATIC if self.has_showbox_assets else ())
             self.check(
                 "package_static_files",
-                all(prefix + name in names and bool(package.read(prefix + name))
-                    for name in required_static),
+                all(
+                    prefix + name in names and bool(package.read(prefix + name))
+                    for name in required_static
+                ),
             )
             return [package.read(name) for name in names]
 
@@ -497,10 +501,7 @@ class Probe:
                 status == 200
                 and bool(body)
                 and "default-src 'none'" in headers.get("Content-Security-Policy", "")
-                for status, body, headers in (
-                    self.request("GET", path)
-                    for path in static_routes
-                )
+                for status, body, headers in (self.request("GET", path) for path in static_routes)
             ),
         )
         self.check(
