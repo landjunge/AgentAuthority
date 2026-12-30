@@ -321,10 +321,10 @@ def load_local_tauri_input(args, repository, revision):
     if args.sign != "-" or args.team or args.host_profile or args.collector_profile:
         raise SystemExit("The local Tauri candidate uses the existing ad-hoc role.")
     if args.skip_runtime or args.review_label:
-        raise SystemExit("The local Tauri candidate needs the full runtime and the ordinary bundle identity.")
-    if args.output.exists() and (
-        not args.output.is_dir() or any(args.output.iterdir())
-    ):
+        raise SystemExit(
+            "The local Tauri candidate needs the full runtime and the ordinary bundle identity."
+        )
+    if args.output.exists() and (not args.output.is_dir() or any(args.output.iterdir())):
         raise SystemExit("Use a new empty directory for the local Tauri candidate.")
     linked_paths = (
         "agent_authority",
@@ -336,7 +336,9 @@ def load_local_tauri_input(args, repository, revision):
     )
     comparison = subprocess.run(
         ["git", "-C", str(repository), "diff", "--quiet", source, revision, "--", *linked_paths],
-        capture_output=True, timeout=30,
+        check=False,
+        capture_output=True,
+        timeout=30,
     )
     if comparison.returncode:
         raise SystemExit("The linked Tauri source differs from the native bundle inputs.")
@@ -361,10 +363,9 @@ def verify_local_tauri_binary(path):
     if architecture not in {"x86_64", "arm64"} or xcrun("lipo", "-archs").split() != [architecture]:
         raise RuntimeError("The linked Tauri executable has the wrong host architecture.")
     build = xcrun("vtool", "-show-build")
-    if (
-        re.findall(r"^\s*platform\s+(\S+)\s*$", build, re.MULTILINE) != ["MACOS"]
-        or re.findall(r"^\s*minos\s+(\S+)\s*$", build, re.MULTILINE) != ["12.0"]
-    ):
+    if re.findall(r"^\s*platform\s+(\S+)\s*$", build, re.MULTILINE) != ["MACOS"] or re.findall(
+        r"^\s*minos\s+(\S+)\s*$", build, re.MULTILINE
+    ) != ["12.0"]:
         raise RuntimeError("The linked Tauri executable must target macOS 12.0.")
     symbols = {line.split()[-1] for line in xcrun("nm", "-gU").splitlines() if line.strip()}
     if (
@@ -447,9 +448,7 @@ def extract_build(args, source_revision, source_repository, build_repository):
     shutil.copytree(
         root / "Sources/AgentAuthorityMac/Resources/ProductHeader", resources / "ProductHeader"
     )
-    shutil.copytree(
-        root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox"
-    )
+    shutil.copytree(root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox")
     info = {
         "CFBundleIdentifier": BUNDLE_ID,
         "CFBundleName": "Agent Authority",
@@ -657,8 +656,12 @@ def main():
     )
     args = parser.parse_args()
     linked = (args.tauri_local_executable, args.tauri_local_source, args.tauri_local_sha256)
-    if any(value is not None for value in linked) and not all(value is not None for value in linked):
-        parser.error("Provide the linked local Tauri executable, source commit and SHA-256 together.")
+    if any(value is not None for value in linked) and not all(
+        value is not None for value in linked
+    ):
+        parser.error(
+            "Provide the linked local Tauri executable, source commit and SHA-256 together."
+        )
     run_snapshot_build(args)
 
 
