@@ -3,11 +3,11 @@
 import argparse
 import base64
 import hashlib
+import io
 import json
 import os
 import stat
 import zipfile
-import io
 from pathlib import Path
 
 if __package__:

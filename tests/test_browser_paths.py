@@ -360,9 +360,8 @@ class OperatorTransition(unittest.TestCase):
     def test_operator_integrity_and_recovery(self):
         with self.assertRaises(ValueError):
             self.transition(raw=b"tampered")
-        with patch.object(os, "replace", side_effect=OSError):
-            with self.assertRaises(OSError):
-                self.transition()
+        with patch.object(os, "replace", side_effect=OSError), self.assertRaises(OSError):
+            self.transition()
         self.assertEqual(self.script.read_bytes(), b"old operator")
         self.transition()
         backup = next(self.folder.glob("*.before-*"))
@@ -393,9 +392,10 @@ class OperatorTransition(unittest.TestCase):
             self.transition()
 
     def test_private_receipt_and_uncertain_delivery(self):
-        from ops import update_account_package_20261017 as updater
-        from unittest.mock import Mock
         import json
+        from unittest.mock import Mock
+
+        from ops import update_account_package_20261017 as updater
 
         docs = self.root / "Documents"
         docs.mkdir()
@@ -406,7 +406,12 @@ class OperatorTransition(unittest.TestCase):
                 action="prepare", active_sha256=self.active, package=None, target_sha256=None
             )
         )
-        response = dict(passed=True, operator=updater.NEW, action="prepare", active=self.active)
+        response = {
+            "passed": True,
+            "operator": updater.NEW,
+            "action": "prepare",
+            "active": self.active,
+        }
         remote = Mock(return_value=json.dumps(response).encode())
         with self.assertRaises(ValueError):
             updater.send_once(remote, request, docs / target.parent.name / target.name, self.root)
@@ -431,8 +436,9 @@ class OperatorTransition(unittest.TestCase):
         remote.assert_called_once()
 
     def test_receipt_rejects_links_and_wrong_result(self):
-        from ops import update_account_package_20261017 as updater
         from unittest.mock import Mock
+
+        from ops import update_account_package_20261017 as updater
 
         folder = self.root / "Agent Authority Exports"
         folder.symlink_to(self.folder)
