@@ -7,7 +7,7 @@ with a new output directory name reserved for `shipping/`. The builder creates
 this directory and refuses to reuse it.
 
 * Apple Silicon uses the manual `aa-public-arm.yml` workflow on the default
-  branch. Select macos-15 or macos-26 for one native ARM run. Wait for the
+  branch. Select macos-15, macos-26 or xcode-27 for one native ARM run. Wait for the
   previous attempt to finish before changing runners. The upload allowlist
   has one ARM64 PKG and SHA256SUMS.
 * Intel uses the authorized local Intel iMac slot only. The command is
