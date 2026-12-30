@@ -11,7 +11,7 @@ from unittest.mock import patch
 from test_browser_repository import payload, principal
 
 from agent_authority.browser_contracts import Problem
-from agent_authority.browser_repository import LocalReportRepository
+from agent_authority.browser_repository import LocalReportRepository, initialize_database
 from ops import browser_service as ops
 
 
@@ -58,6 +58,7 @@ class Rehearsal(unittest.TestCase):
             folder.chmod(0o700)
         self.write(self.data / "config.json", b'{"accounts":["alice","bob"]}')
         self.write(self.state / "proxy.token", b"fixture")
+        initialize_database(self.data)
         self.repo = LocalReportRepository(self.data)
         self.addCleanup(self.repo.close)
         self.pins = []
@@ -201,7 +202,7 @@ class Rehearsal(unittest.TestCase):
         self.run.assert_not_called()
 
     def test_missing_database_does_not_initialise(self):
-        from agent_authority.browser_wsgi import require_database
+        from agent_authority.browser_repository import require_database
 
         self.provision()
         self.repo.close()
@@ -215,3 +216,92 @@ class Rehearsal(unittest.TestCase):
         with self.assertRaises(ValueError):
             require_database(self.data)
         self.assertEqual(db.stat().st_size, 0)
+
+    def test_normal_entrypoints_preserve_foreign_or_missing_database(self):
+        import contextlib
+        import io
+
+        from agent_authority.browser import main
+        from agent_authority.browser_auth import init_synthetic
+        from agent_authority.browser_service import Store
+        from agent_authority.browser_wsgi import create_app
+
+        state = self.base / "profile"
+        init_synthetic(state)
+        db = state / "reports.sqlite3"
+        if db.exists():
+            db.rename(self.base / "original")
+        transport = self.base / "fixture"
+        self.write(transport, b"x" * 48)
+        environment = {
+            "AA_BROWSER_ORIGIN": "https://example.test",
+            "AA_BROWSER_PREFIX": "/authority/",
+            "AA_BROWSER_PROXY_TOKEN_FILE": str(transport),
+            "AA_BROWSER_PROXY_TRANSPORT": "unix",
+            "AA_BROWSER_STATE": str(state),
+        }
+        self.enterContext(patch.dict(os.environ, environment, clear=True))
+        self.addCleanup(os.umask, os.umask(0o077))
+
+        def contents():
+            return {p.name: p.read_bytes() for p in state.iterdir()}
+
+        for schema in (None, "CREATE TABLE unrelated(n INTEGER)", "CREATE TABLE reports(id TEXT)"):
+            with self.subTest(schema=schema):
+                if schema:
+                    with contextlib.closing(sqlite3.connect(db)) as conn:
+                        conn.execute(schema)
+                    db.chmod(0o600)
+                before = contents()
+                with self.assertRaises((ValueError, FileNotFoundError)):
+                    create_app()
+                self.assertEqual(contents(), before)
+                with self.assertRaises((ValueError, FileNotFoundError)):
+                    Store(state)
+                self.assertEqual(contents(), before)
+                with contextlib.redirect_stderr(io.StringIO()):
+                    result = main(
+                        [
+                            "import-directory",
+                            "--state",
+                            str(state),
+                            "--user",
+                            "alice",
+                            "--source-id",
+                            "synthetic-alice",
+                            "--job-id",
+                            "test-alice",
+                            "--input",
+                            str(self.base / "unused"),
+                        ]
+                    )
+                self.assertEqual(result, 2)
+                self.assertEqual(contents(), before)
+                db.unlink(missing_ok=True)
+
+    def test_existing_v1_database_is_preserved_and_pending_wal_blocks_open(self):
+        import contextlib
+
+        from agent_authority.browser_repository import require_database
+
+        self.data.mkdir(parents=True, mode=0o700)
+        db = self.data / "reports.sqlite3"
+        self.write(db, b"")
+        with contextlib.closing(sqlite3.connect(db)) as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS reports (owner TEXT NOT NULL, id TEXT NOT NULL, "
+                "source TEXT NOT NULL, job TEXT NOT NULL, created TEXT NOT NULL, "
+                "adapter TEXT NOT NULL, payload BLOB NOT NULL, PRIMARY KEY(owner,id))"
+            )
+        before = db.read_bytes()
+        require_database(self.data)
+        LocalReportRepository(self.data).close()
+        with self.assertRaises(FileExistsError):
+            initialize_database(self.data)
+        self.assertEqual(db.read_bytes(), before)
+        wal = self.data / "reports.sqlite3-wal"
+        self.write(wal, b"pending")
+        with self.assertRaises(ValueError):
+            LocalReportRepository(self.data)
+        self.assertEqual(wal.read_bytes(), b"pending")
+        self.assertEqual(db.read_bytes(), before)

@@ -333,3 +333,13 @@ Der gesonderte Live-Prüfer check_browser_recovery.py benötigt ebenfalls
 `--active-sha256` aus unabhängiger Freigabe. Gleicher Ziel- und Aktivhash
 prüft die Bindung ohne Wechsel. Der anschließende Stopptest unterbricht
 den Dienst und gehört ausschließlich in ein freigegebenes Wartungsfenster.
+
+### Datenbank vor dem Öffnen
+
+Nur die ausdrückliche Erstinitialisierung erzeugt eine neue Berichtsdatenbank.
+Dienst und Import setzen eine vorhandene private Datei und das unveränderte
+v1-Schema voraus. Nichtleere WAL- oder Journaldateien, fremde Tabellen und
+abweichende Schemata sperren das normale Öffnen. Bei einem Stopp den gesamten
+Bestand einschließlich Nebenfiles sichern und getrennt prüfen. Keine Dateien
+löschen und keine erneute Initialisierung versuchen. Der Schemaabgleich allein
+belegt keine fachliche Zuordnung zu einem bestimmten Konto.

@@ -15,6 +15,7 @@ import re
 import sqlite3
 import stat
 import threading
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -80,37 +81,88 @@ class StateLease:
                 os.close(fd)
 
 
+# Exact DDL produced by the existing v1 initializer, including its composite key.
+_REPORTS = "CREATE TABLE reports (owner TEXT NOT NULL, id TEXT NOT NULL, source TEXT NOT NULL, job TEXT NOT NULL, created TEXT NOT NULL, adapter TEXT NOT NULL, payload BLOB NOT NULL, PRIMARY KEY(owner,id))"
+
+
+def _check_schema(connection: sqlite3.Connection) -> None:
+    schema = connection.execute(
+        "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
+    ).fetchall()
+    if schema != [
+        ("index", "sqlite_autoindex_reports_1", None),
+        ("table", "reports", _REPORTS),
+    ]:
+        raise ValueError("unrecognised report schema; explicit recovery required")
+
+
+def _check_sidecars(database: Path) -> None:
+    for suffix in ("-wal", "-shm", "-journal"):
+        side = database.with_name(database.name + suffix)
+        try:
+            info = side.lstat()
+        except FileNotFoundError:
+            continue
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_nlink != 1
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+            or (suffix != "-shm" and info.st_size)
+        ):
+            raise ValueError("unsafe or pending SQLite state; explicit recovery required")
+
+
+def initialize_database(path: Path) -> None:
+    """Provision a new private database only during explicit initialisation."""
+    check_state(path)
+    database = path / "reports.sqlite3"
+    for suffix in ("-wal", "-shm", "-journal"):
+        if os.path.lexists(database.with_name(database.name + suffix)):
+            raise ValueError("existing SQLite state")
+    fd = os.open(database, os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    os.close(fd)
+    with closing(sqlite3.connect(database.absolute().as_uri() + "?mode=rw", uri=True)) as db:
+        db.execute(_REPORTS)
+        db.commit()
+
+
+def require_database(state: Path) -> None:
+    """Inspect a quiescent main file without creating sidecars or replaying a journal."""
+    check_state(state)
+    database = state / "reports.sqlite3"
+    info = database.lstat()
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or info.st_nlink != 1
+        or info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) != 0o600
+        or info.st_size < 100
+    ):
+        raise ValueError("uninitialised report database, explicit recovery required")
+    _check_sidecars(database)
+    uri = database.absolute().as_uri() + "?mode=ro&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as reader:
+        _check_schema(reader)
+
+
 class LocalReportRepository:
     contract_version = CONTRACT_VERSION
 
     def __init__(self, path: Path):
-        check_state(path)
+        require_database(path)
         database = path / "reports.sqlite3"
-        for suffix in ("-wal", "-shm", "-journal"):
-            side = path / (database.name + suffix)
-            try:
-                info = side.lstat()
-            except FileNotFoundError:
-                continue
-            if (
-                not stat.S_ISREG(info.st_mode)
-                or info.st_nlink != 1
-                or info.st_uid != os.getuid()
-                or info.st_mode & 0o077
-            ):
-                raise ValueError("unsafe SQLite side file")
-        fd = _private_descriptor(database)
-        os.close(fd)
         self._lock = threading.RLock()
-        self.db = sqlite3.connect(database, timeout=SQLITE_TIMEOUT, check_same_thread=False)
+        self.db = sqlite3.connect(
+            database.absolute().as_uri() + "?mode=rw",
+            uri=True,
+            timeout=SQLITE_TIMEOUT,
+            check_same_thread=False,
+        )
         try:
-            self.db.execute("PRAGMA journal_mode=DELETE")
+            _check_schema(self.db)
             self.db.execute("PRAGMA synchronous=FULL")
             self.db.execute("PRAGMA secure_delete=ON")
-            self.db.execute(
-                "CREATE TABLE IF NOT EXISTS reports (owner TEXT NOT NULL, id TEXT NOT NULL, source TEXT NOT NULL, job TEXT NOT NULL, created TEXT NOT NULL, adapter TEXT NOT NULL, payload BLOB NOT NULL, PRIMARY KEY(owner,id))"
-            )
-            self.db.commit()
         except BaseException:
             self.db.close()
             raise

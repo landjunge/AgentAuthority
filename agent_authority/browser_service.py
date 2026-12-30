@@ -7,7 +7,7 @@ BrowserService can use other v1 implementations supplied by trusted server code.
 from __future__ import annotations
 
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +23,7 @@ from agent_authority.browser_contracts import (
     ReportRepository,
     Session,
 )
-from agent_authority.browser_repository import LocalReportRepository, StateLease
+from agent_authority.browser_repository import LocalReportRepository, StateLease, require_database
 from agent_authority.browser_support import parse_json
 from agent_authority.observations import TOKEN
 
@@ -83,16 +83,29 @@ class BrowserService:
         principal = self.access.refresh(session.principal)
         return {
             "csrfToken": session.csrf,
-            "user": {"id": principal.subject, "synthetic": self.identity_metadata(principal)["syntheticAccount"],
-                     "agentIdentityVerified": False},
+            "user": {
+                "id": principal.subject,
+                "synthetic": self.identity_metadata(principal)["syntheticAccount"],
+                "agentIdentityVerified": False,
+            },
             "scopes": [s.document() for s in principal.scopes],
-            "production": {**status_document()["production"], **({'identity': 'helpcenter-account-only', 'helpcenterHandoff': 'configured-account-only'} if hasattr(self.access, 'exchange') else {})},
+            "production": {
+                **status_document()["production"],
+                **(
+                    {
+                        "identity": "helpcenter-account-only",
+                        "helpcenterHandoff": "configured-account-only",
+                    }
+                    if hasattr(self.access, "exchange")
+                    else {}
+                ),
+            },
         }
 
     def identity_metadata(self, principal):
-        if hasattr(self.access, 'identity_metadata'):
+        if hasattr(self.access, "identity_metadata"):
             return self.access.identity_metadata(principal)
-        return {'syntheticAccount': True, 'accessIdentity': 'synthetic-private-account'}
+        return {"syntheticAccount": True, "accessIdentity": "synthetic-private-account"}
 
     def listing(self, principal: Principal) -> list[dict[str, Any]]:
         current = self.access.refresh(principal)
@@ -127,7 +140,7 @@ class BrowserService:
             "title": f"{source} / {job}",
             "sourceId": source,
             "jobId": job,
-            "createdAt": datetime.now(timezone.utc).isoformat(),
+            "createdAt": datetime.now(UTC).isoformat(),
             "adapter": kind,
             **self.identity_metadata(principal),
             "sourceAuthentication": "UNBEKANNT",
@@ -156,6 +169,7 @@ class Store(BrowserService):
     """One local state, one process; failures release the lease and fail closed."""
 
     def __init__(self, path: Path):
+        require_database(path)
         self._lease = StateLease(path)
         access = repository = None
         try:

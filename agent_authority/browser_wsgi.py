@@ -14,7 +14,6 @@ import hmac
 import os
 import re
 import socket
-import stat
 from collections.abc import Callable
 from email.message import Message
 from http import HTTPStatus
@@ -25,7 +24,7 @@ from typing import Any
 from agent_authority.browser_contracts import Problem
 from agent_authority.browser_http import BrowserRoutes, HTTPProfile, response_headers
 from agent_authority.browser_service import Store
-from agent_authority.browser_support import check_state, json_bytes, private_file
+from agent_authority.browser_support import json_bytes, private_file
 
 
 class WSGIRequest(BrowserRoutes):
@@ -109,19 +108,6 @@ class BrowserWSGI:
         self.store.close()
 
 
-def require_database(state: Path) -> None:
-    check_state(state)
-    info = (state / "reports.sqlite3").lstat()
-    if (
-        not stat.S_ISREG(info.st_mode)
-        or info.st_nlink != 1
-        or info.st_uid != os.getuid()
-        or stat.S_IMODE(info.st_mode) != 0o600
-        or info.st_size < 100
-    ):
-        raise ValueError("uninitialised report database, explicit recovery required")
-
-
 def create_app() -> BrowserWSGI:
     """Fail closed unless the operator supplies every deployment boundary."""
     profile = HTTPProfile(
@@ -134,7 +120,6 @@ def create_app() -> BrowserWSGI:
     if not re.fullmatch(r"[A-Za-z0-9_-]{43,128}", token) or transport not in {"unix", "loopback"}:
         raise ValueError("invalid private proxy configuration")
     state = Path(os.environ["AA_BROWSER_STATE"])
-    require_database(state)
     store = Store(state)
     if os.environ.get("AA_HELP_PEER_URL"):
         from agent_authority.account_access import AccountAccess, GrantPeer

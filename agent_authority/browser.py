@@ -106,10 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     os.umask(0o077)
     try:
         if args.command == "init-synthetic":
-            from agent_authority.browser_repository import LocalReportRepository
-
             credentials = init_synthetic(args.state)
-            LocalReportRepository(args.state).close()
             print("SYNTHETIC PRIVATE TEST ACCOUNTS ONLY; production identity is blocked.")
             for username, password in credentials.items():
                 print(f"{username}: {password}")

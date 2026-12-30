@@ -38,6 +38,8 @@ def password_hash(password: str, salt: bytes) -> str:
 
 def init_synthetic(path: Path) -> dict[str, str]:
     """New private state only; explicit adapter bindings in configuration v2."""
+    from agent_authority.browser_repository import initialize_database
+
     path.mkdir(mode=0o700)
     os.chmod(path, 0o700)
     accounts = []
@@ -71,6 +73,7 @@ def init_synthetic(path: Path) -> dict[str, str]:
     with (path / "config.json").open("xb") as target:
         os.chmod(target.name, 0o600)
         target.write(json_bytes(config))
+    initialize_database(path)
     return credentials
 
 

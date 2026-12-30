@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import base64
-from dataclasses import replace
 import http.client
 import json
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import threading
 import unittest
+from dataclasses import replace
+from pathlib import Path
 
 from agent_authority.browser import BrowserServer, Store, init_synthetic
 from agent_authority.browser_contracts import Principal, Problem, Scope
@@ -66,9 +66,7 @@ class BrowserHandoffTests(unittest.TestCase):
         return status, json.loads(data), headers
 
     def login(self, subject="alice"):
-        authorization = base64.b64encode(
-            f"{subject}:{self.credentials[subject]}".encode()
-        ).decode()
+        authorization = base64.b64encode(f"{subject}:{self.credentials[subject]}".encode()).decode()
         status, value, headers = self.request(
             "/api/login", headers={"Authorization": "Basic " + authorization}
         )
@@ -97,7 +95,9 @@ class BrowserHandoffTests(unittest.TestCase):
         principal = self.store.access.resolve(headers["Cookie"]).principal
         self.assertEqual(self.store.listing(principal), [])
         value["context"]["case"]["synthetic"] = False
-        self.assertTrue(synthetic_context(self.store, principal, {})["context"]["case"]["synthetic"])
+        self.assertTrue(
+            synthetic_context(self.store, principal, {})["context"]["case"]["synthetic"]
+        )
 
     def test_anonymous_csrf_origin_and_foreign_account_are_checked(self):
         self.assertEqual(self.request("/api/hilfezentrum/demo")[0], 401)
@@ -138,7 +138,9 @@ class BrowserHandoffTests(unittest.TestCase):
             account,
             principal=replace(
                 account.principal,
-                scopes=tuple(s for s in account.principal.scopes if s.source_id != SYNTHETIC_SOURCE),
+                scopes=tuple(
+                    s for s in account.principal.scopes if s.source_id != SYNTHETIC_SOURCE
+                ),
             ),
         )
         with self.assertRaises(Problem) as denied:
@@ -163,10 +165,17 @@ class BrowserHandoffTests(unittest.TestCase):
         status, value, _ = self.request(
             "/api/hilfezentrum/context", body={"assignment_id": SYNTHETIC_JOB}, headers=headers
         )
+        self.assertEqual((status, value["code"]), (422, "INVALID_HELP_CONTEXT"))
+        self.assertNotIn(SYNTHETIC_JOB, json.dumps(value))
+
+    def test_empty_context_requires_identity_contract(self):
+        status, value, _ = self.request("/api/hilfezentrum/context", body={}, headers=self.login())
         self.assertEqual((status, value["code"]), (409, "HILFEZENTRUM_IDENTITY_CONTRACT_REQUIRED"))
         self.assertNotIn(SYNTHETIC_JOB, json.dumps(value))
 
-    @unittest.skipUnless(shutil.which("node"), "Node is required for the changed browser projection")
+    @unittest.skipUnless(
+        shutil.which("node"), "Node is required for the changed browser projection"
+    )
     def test_browser_projects_context_without_verification_or_warning_claims(self):
         principal = self.store.operator_principal("alice")
         context = synthetic_context(self.store, principal, {})["context"]
