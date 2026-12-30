@@ -1,4 +1,4 @@
-name: Agent Authority Apple Silicon candidate
+name: Agent Authority Apple Silicon PKG
 on:
   workflow_dispatch:
 permissions:
@@ -25,11 +25,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
-      - name: Verify source and stage Apple Silicon package
+      - name: Verify source and stage Apple Silicon PKG
         run: python -IB control/scripts/aa_public.py arm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: agent-authority-arm-81ad393dada9
-          path: shipping/
+          name: agent-authority-arm-pkg-81ad393dada9
+          path: |
+            shipping/Agent-Authority-0.1.0-build5-macOS-arm64.pkg
+            shipping/SHA256SUMS
           if-no-files-found: error
           retention-days: 14

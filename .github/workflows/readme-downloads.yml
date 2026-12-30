@@ -9,6 +9,7 @@ on:
     branches: [master]
     paths:
       - scripts/update_installer_downloads.py
+      - scripts/macos-downloads.json
       - scripts/check_readme_links.py
       - .github/workflows/readme-downloads.yml
 permissions:

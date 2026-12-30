@@ -20,7 +20,8 @@ def main():
         if text.count(START) != 1 or text.count(END) != 1 or text.index(START) >= text.index(END):
             issues.append(f"{name}: invalid generated download markers")
         else:
-            blocks.append(text.split(START, 1)[1].split(END, 1)[0])
+            block = text.split(START, 1)[1].split(END, 1)[0]
+            blocks.append(re.findall(r'(?:href|src|title)="([^"]+)"', block))
         for markdown, html in LINK.findall(text):
             target = urlsplit(markdown or html)
             if target.scheme or target.netloc or not target.path:
