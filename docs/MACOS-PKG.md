@@ -7,7 +7,8 @@ with a new output directory name reserved for `shipping/`. The builder creates
 this directory and refuses to reuse it.
 
 * Apple Silicon uses the manual `aa-public-arm.yml` workflow on the default
-  branch. Its only package job runs on Apple Silicon. The upload allowlist
+  branch. Select macos-15 or macos-26 for one native ARM run. Wait for the
+  previous attempt to finish before changing runners. The upload allowlist
   has one ARM64 PKG and SHA256SUMS.
 * Intel uses the authorized local Intel iMac slot only. The command is
   `python3.12 -IB control/scripts/aa_public.py intel`. The process checks
@@ -32,4 +33,4 @@ and the existing Apple Silicon ZIP available until separately reviewed.
 After anonymous download and digest comparison, add the approved tag, exact
 filename and SHA-256 to scripts/macos-downloads.json through review. The README
 workflow checks GitHub metadata and downloads the bytes anonymously before
-linking either architecture. Its only ZIP exception is the pinned legacy app.
+linking either architecture. Historical app archives are excluded from both current Mac slots.

@@ -34,8 +34,6 @@ def classify(name, product):
         n,
     ):
         return ["windows"]
-    if name == LEGACY:
-        return ["macos-apple-silicon"]
     match = re.fullmatch(r"Agent-Authority-\d+\.\d+\.\d+-build\d+-macOS-(arm64|x86_64)\.pkg", name)
     if match:
         return ["macos-apple-silicon" if match[1] == "arm64" else "macos-intel"]
@@ -46,7 +44,6 @@ def classify(name, product):
     return []
 
 
-LEGACY = "Agent-Authority-0.1.0-build5-macOS-arm64.zip"
 MAC_RELEASES = Path(__file__).with_name("macos-downloads.json")
 
 
@@ -90,9 +87,9 @@ def select(releases, product):
                         or asset.get("digest") != "sha256:" + sha
                     ):
                         raise ValueError("Unverified Mac download")
-                    if key in found and (name == LEGACY or found[key][1].endswith(".pkg")):
+                    if key in found:
                         continue
-                    anonymous(url, asset["size"], sha, b"PK" if name == LEGACY else b"xar!")
+                    anonymous(url, asset["size"], sha, b"xar!")
                     found[key] = (tag, url)
                 else:
                     found.setdefault(key, (tag, url))
@@ -109,24 +106,18 @@ def render(found, repo, branch, de=False):
                 path = "assets/readme/download-windows-available.svg"
             version, url = found[key]
             if key.startswith("macos-"):
-                ext = "pkg" if url.endswith(".pkg") else "zip"
-                path = f"assets/readme/download-{key}-{ext}.svg"
-                label += " · " + ext.upper()
-                if ext == "pkg":
-                    note = (
-                        "Öffne das PKG und folge den Schritten im Installationsprogramm. "
+                if classify(url.rsplit("/", 1)[-1], "AgentAuthority") != [key]:
+                    raise ValueError("Wrong installer or architecture")
+                path = f"assets/readme/download-{key}-pkg.svg"
+                label += " · PKG"
+                if not notes:
+                    notes.append(
+                        "Öffne das PKG für deinen Mac und folge den Schritten im Installationsprogramm. "
                         "Die App wird unter <code>/Applications</code> installiert."
                         if de
-                        else "Open the PKG and follow the installation steps. "
+                        else "Open the PKG for your Mac and follow the installation steps. "
                         "The app installs in <code>/Applications</code>."
                     )
-                else:
-                    note = (
-                        "Entpacke das ZIP und ziehe die App nach <code>/Applications</code>."
-                        if de
-                        else "Extract the ZIP and drag the app to <code>/Applications</code>."
-                    )
-                notes.append(f"<strong>{label}</strong> · {note}")
             items.append(
                 '<a href="'
                 + escape(url, quote=True)
@@ -155,9 +146,9 @@ def render(found, repo, branch, de=False):
             )
     if notes:
         notes.append(
-            "Vorabversion ohne Apple-Notarisierung. macOS kann den Start blockieren."
+            "Unsigniertes PKG mit Ad-hoc-signierter App ohne Apple-Notarisierung. macOS kann die Installation oder den Start blockieren."
             if de
-            else "Preview without Apple notarization. macOS may block launch."
+            else "Unsigned PKG with an ad hoc signed app and no Apple notarization. macOS may block installation or launch."
         )
     source = "https://github.com/" + repo + "/archive/refs/heads/" + branch + ".zip"
     return (
