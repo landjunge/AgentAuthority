@@ -55,7 +55,11 @@ def test_manual_single_target(job, pin, runner):
     assert flow.count("runs-on:") == 1
     if job == "arm":
         assert "default: macos-15" in flow
-        assert "runs-on: ${{ inputs.runner == 'macos-26' && 'macos-26' || 'macos-15' }}" in flow
+        assert "          - xcode-27" in flow
+        assert (
+            "runs-on: ${{ inputs.runner == 'xcode-27' && 'xcode-27' || "
+            "inputs.runner == 'macos-26' && 'macos-26' || 'macos-15' }}"
+        ) in flow
     else:
         assert f"runs-on: {runner}\n" in flow
     assert "contents: read" in flow
