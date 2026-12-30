@@ -154,7 +154,7 @@ def header(path):
     keys = ("appId", "file", "sha256", "viewport")
     files = [{k: item[k] for k in keys} for item in data["files"]]
     require(bool(files))
-    path.write_text(json.dumps(dict(version=data["version"], files=files), sort_keys=True) + "\n")
+    path.write_text(json.dumps({"version": data["version"], "files": files}, sort_keys=True) + "\n")
 
 
 def arm(source, work, out):

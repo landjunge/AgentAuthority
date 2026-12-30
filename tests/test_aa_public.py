@@ -31,12 +31,12 @@ def test_private_files_rejected(name, data):
 
 def test_header_allows_only_consumed_fields(tmp_path):
     path = tmp_path / "header.json"
-    item = dict(appId="demo", file="demo.png", sha256="0" * 64, viewport=[0, 0, 100, 100])
+    item = {"appId": "demo", "file": "demo.png", "sha256": "0" * 64, "viewport": [0, 0, 100, 100]}
     path.write_text(
-        json.dumps(dict(version="1", files=[dict(item, originalLocalRepository="private")]))
+        json.dumps({"version": "1", "files": [dict(item, originalLocalRepository="private")]})
     )
     aa.header(path)
-    assert json.loads(path.read_text()) == dict(version="1", files=[item])
+    assert json.loads(path.read_text()) == {"version": "1", "files": [item]}
     aa.public(path.name, path.read_bytes())
 
 
