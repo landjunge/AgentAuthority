@@ -78,7 +78,7 @@ Erst im Verlauf der Forschung entwickelte sich daraus Monitoring als praktische 
 
 In der Family sollen die Belege zum selben Auftrag und zur selben Sitzung gehören, die auch die anderen Tools kennen. Die lokale Vorschau kannst du heute mit Beispieldaten ausprobieren. Der durchgängige Einsatz mit den anderen Tools ist noch in Entwicklung.
 
-[KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge#the-kirabridge-family)
+[KiraBridge Family: Übersicht](https://github.com/landjunge/KiraBridge-Family#readme)
 
 **Mitmachen:** [Offene Aufgaben und Fehler ansehen](https://github.com/landjunge/AgentAuthority/issues).
 
