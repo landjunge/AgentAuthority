@@ -42,7 +42,7 @@ _macOS 0.1.0 · synthetic example data (50 agents); current installed UI._
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
-  <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-macos-v0.1.0-build5-arm64-81ad393dada9/Agent-Authority-0.1.0-build5-macOS-arm64.zip" title="macOS Apple Silicon · ZIP aa-macos-v0.1.0-build5-arm64-81ad393dada9"><img src="assets/readme/download-macos-apple-silicon-zip.svg" alt="Download macOS Apple Silicon · ZIP" width="190" height="52"></a>
+  <img src="assets/readme/download-macos-apple-silicon.svg" alt="macOS Apple Silicon · Unavailable" width="190" height="52">
   &nbsp;
   <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-pkg-v0.1.0-build5-x86_64-81ad393dada9-04582c6f/Agent-Authority-0.1.0-build5-macOS-x86_64.pkg" title="macOS Intel · PKG aa-pkg-v0.1.0-build5-x86_64-81ad393dada9-04582c6f"><img src="assets/readme/download-macos-intel-pkg.svg" alt="Download macOS Intel · PKG" width="190" height="52"></a>
   &nbsp;
@@ -53,9 +53,8 @@ _macOS 0.1.0 · synthetic example data (50 agents); current installed UI._
   <img src="assets/readme/download-debian-server.svg" alt="Debian Server: In Vorbereitung / Coming soon" width="190" height="52">
 </p>
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
-<p><strong>macOS Apple Silicon · ZIP</strong> · Extract the ZIP and drag the app to <code>/Applications</code>.</p>
-<p><strong>macOS Intel · PKG</strong> · Open the PKG and follow the installation steps. The app installs in <code>/Applications</code>.</p>
-<p>Preview without Apple notarization. macOS may block launch.</p>
+<p>Open the PKG for your Mac and follow the installation steps. The app installs in <code>/Applications</code>.</p>
+<p>Unsigned PKG with an ad hoc signed app and no Apple notarization. macOS may block installation or launch.</p>
 <!-- AUTO-DOWNLOADS:END -->
 
 ### How to get started

@@ -52,7 +52,12 @@ def test_document_exclusion_preserves_runtime():
 def test_manual_single_target(job, pin, runner):
     flow = (ROOT / f".github/workflows/aa-public-{job}.yml").read_text()
     assert f"ref: {pin}" in flow and "workflow_dispatch:" in flow
-    assert flow.count("runs-on:") == 1 and f"runs-on: {runner}\n" in flow
+    assert flow.count("runs-on:") == 1
+    if job == "arm":
+        assert "default: macos-15" in flow
+        assert "runs-on: ${{ inputs.runner == 'macos-26' && 'macos-26' || 'macos-15' }}" in flow
+    else:
+        assert f"runs-on: {runner}\n" in flow
     assert "contents: read" in flow
     if job == "arm":
         assert "path: |" in flow
