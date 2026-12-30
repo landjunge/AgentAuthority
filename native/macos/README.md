@@ -35,10 +35,21 @@ Source and report pickers start at an existing `~/.local/share/agent-authority/e
 or at the user's home directory. Loading requires an explicit selection.
 New JSON exports go directly to `~/Documents/Agent Authority Exports/`
 (directory 0700, files 0600). Existing files and Git worktrees are protected.
+If the user-owned Documents directory is group- or world-writable, the save
+panel instead shows `~/Agent Authority Exports/` with the same protections.
+This does not move earlier exports or change permissions. A linked or
+foreign-owned Documents directory remains an error.
+
 An unrelated checkout on the unused alternate path does not block the direct
 profile. A second profile or a link in the alternate path stops startup.
 Its private app data directory is
 `~/Library/Application Support/KiraBridge Family/Agent Authority/`.
+Only the user-owned Family link pointing exactly to
+`~/KiraBridge/LocalData/app-support/KiraBridge Family` can traverse a checkout
+at `~/KiraBridge`. Its Git marker must be an owned directory protected against
+group and other writes. In that case the Family directory and existing app
+profile must both be private (0700). Nested repositories remain blocked.
+This exception never applies to evidence or exports.
 Family-wide coordination state such as Window Magnet remains under its separate
 shared `KiraBridge Family/Window Magnet/` directory.
 

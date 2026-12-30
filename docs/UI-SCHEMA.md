@@ -7,6 +7,8 @@ This contract covers the SwiftUI application and the separate Intel Tauri candid
 Source and report pickers start at the existing user evidence directory or home.
 Only an explicit choice loads data. The demo remains separate. Saving requires a
 new JSON filename directly in ~/Documents/Agent Authority Exports (0700).
+If the real, user-owned Documents parent is group- or world-writable, the
+panel shows ~/Agent Authority Exports (0700) instead. Existing files stay put.
 Files are private (0600). Existing files, symlinks, Git worktrees and the legacy
 Family development folder cannot be export targets. Unsafe profiles stop launch.
 

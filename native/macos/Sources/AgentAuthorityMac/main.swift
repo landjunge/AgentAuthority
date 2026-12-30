@@ -420,11 +420,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate {
   }
   @objc func exportReport() {
     let p = NSSavePanel()
-    do { p.directoryURL = try AgentAuthorityPaths.user.exportRoot() }
+    let root: URL
+    do { root = try AgentAuthorityPaths.user.exportRoot() }
     catch { NSAlert(error: error).runModal(); return }
+    p.directoryURL = root
     p.nameFieldStringValue = "AgentAuthority-Evidence.json"
     p.title = L("export.title")
-    p.message = L("export.location")
+    p.message = L("export.location") + "\n" + root.path
     p.canCreateDirectories = false
     p.allowedContentTypes = [.json]
     guard p.runModal() == .OK, let url = p.url else { return }

@@ -20,15 +20,20 @@ struct AgentAuthorityPaths {
     return nil
   }
 
-  private func directory(_ url: URL, privateLeaf: Bool = false) throws -> Bool {
+  private func directory(_ url: URL, privateLeaf: Bool = false, familyAlias: Bool = false) throws -> Bool {
     guard url.path == home.path || url.path.hasPrefix(home.path + "/") else { throw PathError.unsafe }
     if url.path != home.path {
-      guard try directory(url.deletingLastPathComponent()) else { return false }
+      guard try directory(url.deletingLastPathComponent(), familyAlias: familyAlias) else { return false }
     }
     guard let s = try info(url) else { return false }
     guard s.st_uid == uid, s.st_mode & S_IFMT == S_IFDIR, s.st_mode & 0o022 == 0,
-          !privateLeaf || s.st_mode & 0o777 == 0o700,
-          try info(url.appendingPathComponent(".git")) == nil else { throw PathError.unsafe }
+          !privateLeaf || s.st_mode & 0o777 == 0o700 else { throw PathError.unsafe }
+    if let marker = try info(url.appendingPathComponent(".git")) {
+      // Only the verified Family alias may traverse this one checkout root.
+      guard familyAlias, url.path == home.appendingPathComponent("KiraBridge").path,
+            marker.st_uid == uid, marker.st_mode & S_IFMT == S_IFDIR,
+            marker.st_mode & 0o022 == 0 else { throw PathError.unsafe }
+    }
     return true
   }
 
@@ -50,16 +55,25 @@ struct AgentAuthorityPaths {
   func validateProfile() throws {
     guard try directory(home) else { throw PathError.unsafe }
     let parent = try directory(family.deletingLastPathComponent())
-    var base = family
     if parent, let link = try info(family), link.st_mode & S_IFMT == S_IFLNK {
       let target = try FileManager.default.destinationOfSymbolicLink(atPath: family.path)
-      guard link.st_uid == uid, target == relocated.path, try directory(relocated)
+      guard link.st_uid == uid, target == relocated.path,
+            try directory(relocated, familyAlias: true)
       else { throw PathError.unsafe }
-      base = relocated
+      let checkout = home.appendingPathComponent("KiraBridge/.git")
+      let inCheckout = try info(checkout) != nil
+      if inCheckout {
+        guard try directory(relocated, privateLeaf: true, familyAlias: true)
+        else { throw PathError.unsafe }
+      }
+      let exists = try directory(relocated.appendingPathComponent("Agent Authority"),
+                                 privateLeaf: true, familyAlias: true)
+      guard exists || !inCheckout else { throw PathError.unsafe }
+      return
     } else if try hasAlternateProfile() {
       throw PathError.unsafe
     }
-    _ = try directory(base.appendingPathComponent("Agent Authority"), privateLeaf: true)
+    _ = try directory(family.appendingPathComponent("Agent Authority"), privateLeaf: true)
   }
 
   func inputRoot() throws -> URL {
@@ -67,12 +81,19 @@ struct AgentAuthorityPaths {
   }
 
   func exportRoot() throws -> URL {
-    guard try directory(exports.deletingLastPathComponent()) else { throw PathError.unsafe }
-    if try info(exports) == nil {
-      guard mkdir(exports.path, 0o700) == 0 else { throw PathError.unsafe }
+    let documents = exports.deletingLastPathComponent()
+    guard try directory(home), let parent = try info(documents),
+          parent.st_uid == uid, parent.st_mode & S_IFMT == S_IFDIR
+    else { throw PathError.unsafe }
+    // Never descend into writable Documents, even to inspect an old export.
+    let root = parent.st_mode & 0o022 == 0
+      ? exports : home.appendingPathComponent("Agent Authority Exports")
+    guard try directory(root.deletingLastPathComponent()) else { throw PathError.unsafe }
+    if try info(root) == nil {
+      guard mkdir(root.path, 0o700) == 0 else { throw PathError.unsafe }
     }
-    guard try directory(exports, privateLeaf: true) else { throw PathError.unsafe }
-    return exports
+    guard try directory(root, privateLeaf: true) else { throw PathError.unsafe }
+    return root
   }
 
   func export(_ data: Data, to url: URL) throws {
