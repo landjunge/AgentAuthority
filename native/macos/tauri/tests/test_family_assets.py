@@ -1,8 +1,9 @@
 """Offline checks for the original KirOS menu asset and the existing header set."""
+
 import hashlib
-from pathlib import Path
 import struct
 import unittest
+from pathlib import Path
 
 TAURI = Path(__file__).resolve().parents[1]
 HEADER = TAURI.parent / "Sources/AgentAuthorityMac/Resources/ProductHeader"

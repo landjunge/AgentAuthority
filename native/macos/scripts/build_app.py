@@ -90,8 +90,45 @@ def verify_source_revision(repository, expected_revision):
         )
 
 
+def private_staging_root():
+    # _CS_DARWIN_USER_TEMP_DIR (unistd.h). Ignore user-supplied TMPDIR.
+    if platform.system() == "Darwin":
+        return Path(os.confstr(65537)).resolve(strict=True)
+    # Portable source-snapshot tests require a private job directory below /tmp.
+    return Path("/tmp").resolve(strict=True)
+
+
+def staging_path(value):
+    temp = private_staging_root()
+    path = Path(value).expanduser().absolute()
+    if str(path).startswith("/var/") and str(temp).startswith("/private/var/"):
+        path = Path("/private") / path.relative_to("/")
+    parent = path.parent
+    if (
+        path == temp
+        or ".." in path.parts
+        or not path.is_relative_to(temp)
+        or parent.resolve(strict=True) != parent
+        or (parent != temp and parent.parent != temp)
+        or os.path.lexists(path)
+    ):
+        raise SystemExit("Require a fresh, isolated temporary output path")
+    if platform.system() != "Darwin" and parent == temp:
+        raise SystemExit("Require a private staging parent")
+    for folder in {parent, temp} if platform.system() == "Darwin" else {parent}:
+        st = folder.lstat()
+        if (
+            st.st_uid != os.getuid()
+            or st.st_mode & 0o077
+            or not stat.S_ISDIR(st.st_mode)
+            or os.path.lexists(folder / ".git")
+        ):
+            raise SystemExit("Require private staging outside Git")
+    return path
+
+
 def bind_original_paths(args):
-    args.output = Path(args.output).expanduser().resolve()
+    args.output = staging_path(args.output)
     args.runtime_python = Path(args.runtime_python).expanduser().resolve()
     for name in ("host_profile", "collector_profile"):
         value = getattr(args, name)
@@ -321,10 +358,10 @@ def load_local_tauri_input(args, repository, revision):
     if args.sign != "-" or args.team or args.host_profile or args.collector_profile:
         raise SystemExit("The local Tauri candidate uses the existing ad-hoc role.")
     if args.skip_runtime or args.review_label:
-        raise SystemExit("The local Tauri candidate needs the full runtime and the ordinary bundle identity.")
-    if args.output.exists() and (
-        not args.output.is_dir() or any(args.output.iterdir())
-    ):
+        raise SystemExit(
+            "The local Tauri candidate needs the full runtime and the ordinary bundle identity."
+        )
+    if args.output.exists() and (not args.output.is_dir() or any(args.output.iterdir())):
         raise SystemExit("Use a new empty directory for the local Tauri candidate.")
     linked_paths = (
         "agent_authority",
@@ -336,7 +373,9 @@ def load_local_tauri_input(args, repository, revision):
     )
     comparison = subprocess.run(
         ["git", "-C", str(repository), "diff", "--quiet", source, revision, "--", *linked_paths],
-        capture_output=True, timeout=30,
+        check=False,
+        capture_output=True,
+        timeout=30,
     )
     if comparison.returncode:
         raise SystemExit("The linked Tauri source differs from the native bundle inputs.")
@@ -361,10 +400,9 @@ def verify_local_tauri_binary(path):
     if architecture not in {"x86_64", "arm64"} or xcrun("lipo", "-archs").split() != [architecture]:
         raise RuntimeError("The linked Tauri executable has the wrong host architecture.")
     build = xcrun("vtool", "-show-build")
-    if (
-        re.findall(r"^\s*platform\s+(\S+)\s*$", build, re.MULTILINE) != ["MACOS"]
-        or re.findall(r"^\s*minos\s+(\S+)\s*$", build, re.MULTILINE) != ["12.0"]
-    ):
+    if re.findall(r"^\s*platform\s+(\S+)\s*$", build, re.MULTILINE) != ["MACOS"] or re.findall(
+        r"^\s*minos\s+(\S+)\s*$", build, re.MULTILINE
+    ) != ["12.0"]:
         raise RuntimeError("The linked Tauri executable must target macOS 12.0.")
     symbols = {line.split()[-1] for line in xcrun("nm", "-gU").splitlines() if line.strip()}
     if (
@@ -412,10 +450,8 @@ def extract_build(args, source_revision, source_repository, build_repository):
     )
     output = Path(args.output)
     app = output / "Agent Authority.app"
-    if app.exists():
-        if local_tauri is not None:
-            raise RuntimeError("Preserving the existing local candidate.")
-        shutil.rmtree(app)  # Only this builder's exact output bundle.
+    if os.path.lexists(app):
+        raise SystemExit("Refusing to replace an existing bundle")
     mac = app / "Contents/MacOS"
     resources = app / "Contents/Resources"
     mac.mkdir(parents=True)
@@ -447,9 +483,7 @@ def extract_build(args, source_revision, source_repository, build_repository):
     shutil.copytree(
         root / "Sources/AgentAuthorityMac/Resources/ProductHeader", resources / "ProductHeader"
     )
-    shutil.copytree(
-        root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox"
-    )
+    shutil.copytree(root / "Sources/AgentAuthorityMac/Resources/Showbox", resources / "Showbox")
     info = {
         "CFBundleIdentifier": BUNDLE_ID,
         "CFBundleName": "Agent Authority",
@@ -605,7 +639,9 @@ def run_snapshot_build(args, source_repository=REPO, build_function=extract_buil
     source_repository = Path(source_repository).resolve()
     source_revision = clean_source_revision(source_repository)
     args.local_tauri = load_local_tauri_input(args, source_repository, source_revision)
-    with tempfile.TemporaryDirectory(prefix="agent-authority-source-") as temporary:
+    with tempfile.TemporaryDirectory(
+        prefix="agent-authority-source-", dir=private_staging_root()
+    ) as temporary:
         temporary_root = Path(temporary)
         os.chmod(temporary_root, 0o700)
         build_repository = create_source_snapshot(
@@ -613,13 +649,11 @@ def run_snapshot_build(args, source_repository=REPO, build_function=extract_buil
         )
         output = Path(args.output)
         manifest_path = output / "build-manifest.json"
-        if manifest_path.exists() or manifest_path.is_symlink():
-            manifest_path.unlink()
+        staging_path(output).mkdir(mode=0o700)
         manifest = build_function(args, source_revision, source_repository, build_repository)
         verify_source_revision(source_repository, source_revision)
         manifest = dict(manifest)
         manifest["engine_sha"] = source_revision
-        output.mkdir(parents=True, exist_ok=True)
         descriptor, temporary_manifest = tempfile.mkstemp(
             prefix=".build-manifest-", suffix=".tmp", dir=output
         )
@@ -642,7 +676,7 @@ def run_snapshot_build(args, source_repository=REPO, build_function=extract_buil
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configuration", choices=["debug", "release"], default="release")
-    parser.add_argument("--output", type=Path, default=ROOT / "build")
+    parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--sign", default="-")
     parser.add_argument("--review-label", default="")
     parser.add_argument("--team", default="")
@@ -657,8 +691,12 @@ def main():
     )
     args = parser.parse_args()
     linked = (args.tauri_local_executable, args.tauri_local_source, args.tauri_local_sha256)
-    if any(value is not None for value in linked) and not all(value is not None for value in linked):
-        parser.error("Provide the linked local Tauri executable, source commit and SHA-256 together.")
+    if any(value is not None for value in linked) and not all(
+        value is not None for value in linked
+    ):
+        parser.error(
+            "Provide the linked local Tauri executable, source commit and SHA-256 together."
+        )
     run_snapshot_build(args)
 
 
