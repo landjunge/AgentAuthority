@@ -137,8 +137,6 @@ python3.12 -m venv .venv
 
 ## License
 
-**Deutsch:** Dieses öffentliche Repository verwendet die **Netzwerkpunkt Personal Use License 1.0**. Der Lizenztext steht in [LICENSE](LICENSE).
-
-**English:** This public repository uses the **Netzwerkpunkt Personal Use License 1.0**. See [LICENSE](LICENSE) for the license text.
+This public repository uses the **Netzwerkpunkt Personal Use License 1.0**. See [LICENSE](LICENSE) for the license text.
 
 Historical revisions published before the license-change commit remain available under the MIT License that applied to them.
