@@ -6,20 +6,24 @@ import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
 import re
 import sys
 import tempfile
 import tomllib
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 REPOSITORY = ROOT.parents[2]
 
 
+def require_config(valid, message):
+    if not valid:
+        raise ValueError(message)
+
+
 def read_object(path):
     value = json.loads(path.read_bytes())
-    if not isinstance(value, dict):
-        raise ValueError(f"Expected a JSON object in {path.name}.")
+    require_config(isinstance(value, dict), f"Expected a JSON object in {path.name}.")
     return value
 
 
@@ -48,8 +52,7 @@ def effective_configuration(root, cli_overlay):
         config = merge(config, tomllib.loads(toml.read_text(encoding="utf-8")))
     if cli_overlay is not None:
         config = merge(config, json.loads(cli_overlay))
-    if not isinstance(config, dict):
-        raise ValueError("The effective Tauri configuration must be an object.")
+    require_config(isinstance(config, dict), "The effective Tauri configuration must be an object.")
     return config
 
 
@@ -61,8 +64,20 @@ def require_stage(config, contract):
     if (
         not isinstance(identifier, str)
         or re.fullmatch(pattern, identifier) is None
-        or (name is not None and (not isinstance(name, str) or name.lower() == contract["productionBundleName"].lower()))
-        or (executable is not None and (not isinstance(executable, str) or executable.lower() == contract["productionExecutableName"].lower()))
+        or (
+            name is not None
+            and (
+                not isinstance(name, str)
+                or name.lower() == contract["productionBundleName"].lower()
+            )
+        )
+        or (
+            executable is not None
+            and (
+                not isinstance(executable, str)
+                or executable.lower() == contract["productionExecutableName"].lower()
+            )
+        )
     ):
         raise ValueError(contract["productionBlocked"])
 
@@ -75,7 +90,9 @@ def bundle_hook(root, cli_overlay):
 
 def source_plan(repository, role, expected_revision=None):
     # The normal AppKit packager owns clean revision checks and bounded extraction.
-    spec = importlib.util.spec_from_file_location("authority_appkit_packager", ROOT.parent / "scripts/build_app.py")
+    spec = importlib.util.spec_from_file_location(
+        "authority_appkit_packager", ROOT.parent / "scripts/build_app.py"
+    )
     build_app = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build_app)
 

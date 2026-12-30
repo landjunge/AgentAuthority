@@ -1,0 +1,35 @@
+name: Agent Authority Debian observer candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aa-public-browser
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 234b7d46d206059cf97948a8e9d9e116087c8422
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Verify source and stage Debian observer package
+        run: python -IB control/scripts/aa_public.py browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: agent-authority-browser-234b7d46d206
+          path: shipping/
+          if-no-files-found: error
+          retention-days: 14

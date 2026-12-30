@@ -128,7 +128,10 @@ class BuildProvenanceTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"):
             verify(native | {"_authority_stage_access_status"})
         for required in sorted(native):
-            with self.subTest(required=required), self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"):
+            with (
+                self.subTest(required=required),
+                self.assertRaisesRegex(RuntimeError, "native Tauri product ABI"),
+            ):
                 verify(native - {required})
 
     def test_snapshot_omits_ignored_files_and_includes_all_package_inputs(self):
