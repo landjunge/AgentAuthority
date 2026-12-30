@@ -42,9 +42,9 @@ _macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
-  <img src="assets/readme/download-macos-apple-silicon.svg" alt="macOS Apple Silicon: In Vorbereitung / Coming soon" width="190" height="52">
+  <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-macos-v0.1.0-build5-arm64-81ad393dada9/Agent-Authority-0.1.0-build5-macOS-arm64.zip" title="macOS Apple Silicon · ZIP aa-macos-v0.1.0-build5-arm64-81ad393dada9"><img src="assets/readme/download-macos-apple-silicon-zip.svg" alt="Download macOS Apple Silicon · ZIP" width="190" height="52"></a>
   &nbsp;
-  <img src="assets/readme/download-macos-intel.svg" alt="macOS Intel: In Vorbereitung / Coming soon" width="190" height="52">
+  <img src="assets/readme/download-macos-intel.svg" alt="macOS Intel · Nicht verfügbar" width="190" height="52">
   &nbsp;
   <img src="assets/readme/download-windows.svg" alt="Windows: In Vorbereitung / Coming soon" width="190" height="52">
   &nbsp;
@@ -53,6 +53,8 @@ _macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter
   <img src="assets/readme/download-debian-server.svg" alt="Debian Server: In Vorbereitung / Coming soon" width="190" height="52">
 </p>
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
+<p><strong>macOS Apple Silicon · ZIP</strong> · Entpacke das ZIP und ziehe die App nach <code>/Applications</code>.</p>
+<p>Vorabversion ohne Apple-Notarisierung. macOS kann den Start blockieren.</p>
 <!-- AUTO-DOWNLOADS:END -->
 
 ### So startest du
@@ -117,7 +119,7 @@ Für ein vorhandenes Audit-Ereignis kann der Exporter die `work_id` ausdrücklic
 
 ## Downloads
 
-Die Quellcode-Vorschau ist **0.3.0a2**. Oben steht das Quellcode-ZIP bereit. Auf GitHub gibt es derzeit keinen veröffentlichten Installer. Für das beschriebene Intel-macOS-Paket gelten die eigenen Build- und Prüfschritte der Entwicklungsdokumentation.
+Die Quellcode-Vorschau ist **0.3.0a2**. Die macOS-Downloads oben sind separat versioniert.
 
 </details>
 

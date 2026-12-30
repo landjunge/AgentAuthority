@@ -42,9 +42,9 @@ _macOS 0.1.0 · synthetic example data (50 agents); current installed UI._
 
 <!-- AUTO-DOWNLOADS:START -->
 <p align="center">
-  <img src="assets/readme/download-macos-apple-silicon.svg" alt="macOS Apple Silicon: In Vorbereitung / Coming soon" width="190" height="52">
+  <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-macos-v0.1.0-build5-arm64-81ad393dada9/Agent-Authority-0.1.0-build5-macOS-arm64.zip" title="macOS Apple Silicon · ZIP aa-macos-v0.1.0-build5-arm64-81ad393dada9"><img src="assets/readme/download-macos-apple-silicon-zip.svg" alt="Download macOS Apple Silicon · ZIP" width="190" height="52"></a>
   &nbsp;
-  <img src="assets/readme/download-macos-intel.svg" alt="macOS Intel: In Vorbereitung / Coming soon" width="190" height="52">
+  <img src="assets/readme/download-macos-intel.svg" alt="macOS Intel · Unavailable" width="190" height="52">
   &nbsp;
   <img src="assets/readme/download-windows.svg" alt="Windows: In Vorbereitung / Coming soon" width="190" height="52">
   &nbsp;
@@ -53,6 +53,8 @@ _macOS 0.1.0 · synthetic example data (50 agents); current installed UI._
   <img src="assets/readme/download-debian-server.svg" alt="Debian Server: In Vorbereitung / Coming soon" width="190" height="52">
 </p>
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
+<p><strong>macOS Apple Silicon · ZIP</strong> · Extract the ZIP and drag the app to <code>/Applications</code>.</p>
+<p>Preview without Apple notarization. macOS may block launch.</p>
 <!-- AUTO-DOWNLOADS:END -->
 
 ### How to get started
@@ -117,7 +119,7 @@ For an existing audit event, the exporter can pass an explicit `work_id` in the 
 
 ## Downloads
 
-The source preview is **0.3.0a2**. The source ZIP is available above. GitHub currently has no published installer. The Intel macOS bundle described in the development documentation requires its own build and verification.
+The source preview is **0.3.0a2**. Mac downloads above are versioned separately.
 
 </details>
 

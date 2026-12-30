@@ -103,8 +103,18 @@ def is_shipping_asset(asset) -> bool:
     return bool(INSTALLER.search(name))
 
 
+def retained_mac(asset):
+    """Separate architectures ship independently and require manual retirement."""
+    return (
+        re.fullmatch(
+            r"Agent-Authority-.+-macOS-(?:x86_64|arm64)\.(?:zip|pkg)", asset.get("name") or ""
+        )
+        is not None
+    )
+
+
 def has_shipping_installer(release) -> bool:
-    return any(is_shipping_asset(a) for a in release.get("assets") or [])
+    return any(is_shipping_asset(a) and not retained_mac(a) for a in release.get("assets") or [])
 
 
 def newest_kept(releases):
@@ -160,7 +170,7 @@ def plan(releases, extra_keep_tags=()):
                 "draft": bool(release.get("draft")),
             }
             if is_installer(name):
-                if tag in keep_tags:
+                if tag in keep_tags or retained_mac(asset):
                     keep_installers.append(row)
                 else:
                     delete.append(row)

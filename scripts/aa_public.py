@@ -15,6 +15,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -138,10 +139,134 @@ def browser(source, work, out):
     return target
 
 
-def fetch(work):
-    with urllib.request.urlopen(URL, timeout=90) as response:
-        raw = response.read(PY_SIZE + 1)
-    require(len(raw) == PY_SIZE and digest(raw) == PY_SHA)
+APP = "Agent Authority.app"
+PKG_ID = "de.agentauthority.observer.pkg"
+EXECUTABLES = {"AgentAuthorityMac", "AAProcessProbe", "AAWriter", "AACollector", "python3.12"}
+INTEL_SHA = "fb3187d95334813b88940db0f1ca57b84cedfd552739c3a5771c3ea0e49988c9"
+
+
+def architecture(job):
+    require(sys.platform == "darwin" and os.geteuid() != 0)
+    if job == "arm":
+        require(os.environ.get("GITHUB_ACTIONS") == "true" and platform.machine() == "arm64")
+        return "arm64"
+    require(job == "intel" and not os.getenv("CI") and not os.getenv("GITHUB_ACTIONS"))
+    require(platform.machine() == "x86_64")
+    require(output("/usr/sbin/sysctl", "-n", "machdep.cpu.vendor") == "GenuineIntel")
+    return "x86_64"
+
+
+def inventory(app, *, normalize=False):
+    result = {}
+    for path in (app, *app.rglob("*")):
+        entry = path.lstat()
+        directory = stat.S_ISDIR(entry.st_mode)
+        require(directory or (stat.S_ISREG(entry.st_mode) and entry.st_nlink == 1))
+        mode = 0o755 if directory or path.name in EXECUTABLES else 0o644
+        if normalize:
+            path.chmod(mode)
+        require(stat.S_IMODE(path.stat().st_mode) == mode)
+        name = path.relative_to(app.parent).as_posix()
+        require(not any(c in name for c in "\t\n\r"))
+        data = b"" if directory else path.read_bytes()
+        public(name, data)
+        result[name] = (mode | (stat.S_IFDIR if directory else stat.S_IFREG), digest(data))
+    require(len({name.casefold() for name in result}) == len(result))
+    return result
+
+
+def verify_bom(text, expected):
+    modes = {}
+    for line in text.splitlines():
+        name, raw, uid, gid = line.split("\t")
+        require(uid == "0" and gid in ("0", "80"))
+        require(name == "." or name.startswith("./"))
+        key = name.removeprefix("./")
+        require(key not in modes)
+        modes[key] = int(raw, 8)
+    require(modes.pop(".", None) == 0o40755)
+    require(modes == {key: value[0] for key, value in expected.items()})
+
+
+def package_app(app, work, out, arch):
+    root = work / "root"
+    root.mkdir(mode=0o755)
+    root.chmod(0o755)
+    staged = root / APP
+    shutil.copytree(app, staged, symlinks=True)
+    expected = inventory(staged, normalize=True)
+    spec = work / "component.plist"
+    spec.write_bytes(
+        plistlib.dumps(
+            [
+                {
+                    "RootRelativeBundlePath": APP,
+                    "BundleIsRelocatable": False,
+                    "BundleIsVersionChecked": True,
+                    "BundleHasStrictIdentifier": True,
+                    "BundleOverwriteAction": "upgrade",
+                }
+            ]
+        )
+    )
+    filename = f"Agent-Authority-0.1.0-build5-macOS-{arch}.pkg"
+    candidate = work / filename
+    subprocess.run(
+        [
+            "/usr/bin/pkgbuild",
+            "--root",
+            root,
+            "--component-plist",
+            spec,
+            "--identifier",
+            PKG_ID,
+            "--version",
+            "0.1.0.5",
+            "--install-location",
+            "/Applications",
+            "--ownership",
+            "recommended",
+            candidate,
+        ],
+        check=True,
+    )
+    unpacked = work / "expanded"
+    subprocess.run(["/usr/sbin/pkgutil", "--expand-full", candidate, unpacked], check=True)
+    require({p.name for p in unpacked.iterdir()} == {"Bom", "PackageInfo", "Payload"})
+    meta = ET.parse(unpacked / "PackageInfo").getroot()
+    require(meta.get("identifier") == PKG_ID and meta.get("version") == "0.1.0.5")
+    require(meta.get("install-location") == "/Applications" and meta.find("scripts") is None)
+    require(not meta.findall(".//relocate/bundle"))
+    require(not meta.findall(".//relocate/bundle-version"))
+    verify_bom(output("/usr/bin/lsbom", "-p", "fmug", unpacked / "Bom"), expected)
+    payload = unpacked / "Payload"
+    require([p.name for p in payload.iterdir()] == [APP])
+    restored = payload / APP
+    require(inventory(restored) == expected)
+    subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", restored], check=True)
+    require(os.access(restored / "Contents/MacOS/AgentAuthorityMac", os.X_OK))
+    subprocess.run(
+        [
+            restored / "Contents/Resources/Runtime/bin/python3.12",
+            "-IB",
+            "-c",
+            f"import ssl,sqlite3,platform; assert platform.machine() == {arch!r}",
+        ],
+        check=True,
+    )
+    target = out / filename
+    require(not os.path.lexists(target))
+    shutil.move(candidate, target)
+    return target
+
+
+def fetch(work, arch):
+    url, size, sha = URL, PY_SIZE, PY_SHA
+    if arch == "x86_64":
+        url, size, sha = URL.replace("aarch64", "x86_64"), 24751118, INTEL_SHA
+    with urllib.request.urlopen(url, timeout=90) as response:
+        raw = response.read(size + 1)
+    require(len(raw) == size and digest(raw) == sha)
     archive = work / "runtime.tar.gz"
     archive.write_bytes(raw)
     with tarfile.open(archive) as source:
@@ -157,20 +282,20 @@ def header(path):
     path.write_text(json.dumps({"version": data["version"], "files": files}, sort_keys=True) + "\n")
 
 
-def arm(source, work, out):
-    require(sys.platform == "darwin" and platform.machine() == "arm64")
+def mac(source, work, out, job):
+    arch = architecture(job)
     spec = importlib.util.spec_from_file_location(
         "builder", source / "native/macos/scripts/build_app.py"
     )
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
-    python = fetch(work)
-    require(output("lipo", "-archs", python) == "arm64")
+    python = fetch(work, arch)
+    require(output("lipo", "-archs", python) == arch)
 
     def build(args, commit, repo, snapshot):
         require(commit == MAC)
         # Keep SwiftPM's generated source references outside personal home directories.
-        with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="aa-arm-") as tmp:
+        with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="aa-mac-") as tmp:
             tree = Path(tmp) / "source"
             shutil.move(snapshot, tree)
             header(
@@ -211,44 +336,35 @@ def arm(source, work, out):
             data = path.read_bytes()
             public(path.relative_to(app).as_posix(), data)
             if data[:4] in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
-                require(output("lipo", "-archs", path) == "arm64")
+                require(output("lipo", "-archs", path) == arch)
                 images.append(path.name)
-        require(
-            {"AgentAuthorityMac", "AAProcessProbe", "AAWriter", "AACollector", "python3.12"}
-            <= set(images)
-        )
-        runtime = app / "Contents/Resources/Runtime/bin/python3.12"
-        subprocess.run(
-            [
-                runtime,
-                "-IB",
-                "-c",
-                "import ssl,sqlite3,platform; assert platform.machine() == 'arm64'",
-            ],
-            check=True,
-        )
-        target = out / "Agent-Authority-0.1.0-build5-macOS-arm64.zip"
-        subprocess.run(["ditto", "-c", "-k", "--norsrc", "--keepParent", app, target], check=True)
-        with zipfile.ZipFile(target) as z:
-            require(z.testzip() is None)
-            for entry in z.infolist():
-                if not entry.is_dir():
-                    require(entry.filename.startswith("Agent Authority.app/"))
-                    public(entry.filename, z.read(entry))
-        return target
+        require(EXECUTABLES <= set(images))
+        require(info["CFBundleVersion"] == "5" and info["CFBundleShortVersionString"] == "0.1.0")
+        return package_app(app, work, out, arch)
 
 
 def main():
     job = sys.argv[1]
-    require(job in ("arm", "browser") and os.environ.get("GITHUB_ACTIONS") == "true")
+    require(job in ("arm", "intel", "browser"))
+    if job == "browser":
+        require(os.environ.get("GITHUB_ACTIONS") == "true")
+    else:
+        architecture(job)
     source = Path("product").resolve(strict=True)
-    commit = MAC if job == "arm" else LINUX
+    commit = LINUX if job == "browser" else MAC
     clean(source, commit)
     out = Path("shipping").absolute()
     out.mkdir()
     with tempfile.TemporaryDirectory() as tmp:
-        package = (arm if job == "arm" else browser)(source, Path(tmp), out)
+        package = (
+            browser(source, Path(tmp), out)
+            if job == "browser"
+            else mac(source, Path(tmp), out, job)
+        )
     clean(source, commit)
+    require(list(out.iterdir()) == [package] and package.is_file() and not package.is_symlink())
+    if job != "browser":
+        require(package.suffix == ".pkg" and package.read_bytes()[:4] == b"xar!")
     (out / "SHA256SUMS").write_text(f"{digest(package.read_bytes())}  {package.name}\n")
 
 
