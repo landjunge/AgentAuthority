@@ -44,7 +44,7 @@ _macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter
 <p align="center">
   <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-macos-v0.1.0-build5-arm64-81ad393dada9/Agent-Authority-0.1.0-build5-macOS-arm64.zip" title="macOS Apple Silicon · ZIP aa-macos-v0.1.0-build5-arm64-81ad393dada9"><img src="assets/readme/download-macos-apple-silicon-zip.svg" alt="Download macOS Apple Silicon · ZIP" width="190" height="52"></a>
   &nbsp;
-  <img src="assets/readme/download-macos-intel.svg" alt="macOS Intel · Nicht verfügbar" width="190" height="52">
+  <a href="https://github.com/landjunge/AgentAuthority/releases/download/aa-pkg-v0.1.0-build5-x86_64-81ad393dada9-04582c6f/Agent-Authority-0.1.0-build5-macOS-x86_64.pkg" title="macOS Intel · PKG aa-pkg-v0.1.0-build5-x86_64-81ad393dada9-04582c6f"><img src="assets/readme/download-macos-intel-pkg.svg" alt="Download macOS Intel · PKG" width="190" height="52"></a>
   &nbsp;
   <img src="assets/readme/download-windows.svg" alt="Windows: In Vorbereitung / Coming soon" width="190" height="52">
   &nbsp;
@@ -54,6 +54,7 @@ _macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter
 </p>
 <p align="center"><a href="https://github.com/landjunge/AgentAuthority/archive/refs/heads/master.zip">Quellcode herunterladen / Download source ZIP</a></p>
 <p><strong>macOS Apple Silicon · ZIP</strong> · Entpacke das ZIP und ziehe die App nach <code>/Applications</code>.</p>
+<p><strong>macOS Intel · PKG</strong> · Öffne das PKG und folge den Schritten im Installationsprogramm. Die App wird unter <code>/Applications</code> installiert.</p>
 <p>Vorabversion ohne Apple-Notarisierung. macOS kann den Start blockieren.</p>
 <!-- AUTO-DOWNLOADS:END -->
 
