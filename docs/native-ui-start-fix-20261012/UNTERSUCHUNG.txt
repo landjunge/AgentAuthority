@@ -1,6 +1,6 @@
 Agent Authority – Untersuchung des gemeldeten leeren Starts
 12.10.2026, lokaler Branch fix/native-navigation-warnings-20261012
-Projekt: /Users/landjunge/agent-authority-macos-design-20261012
+Projekt: /Users/USER/agent-authority-macos-design-20261012
 HEAD unverändert 4f2ed976421f553237a617e1ad36a5456014fddc.
 Vorhandene uncommittete Zurück-/Warn-Änderungen und design/ bewahrt.
 
@@ -98,7 +98,7 @@ Demo-Warnungen und synthetische Nachweise bleiben als solche bezeichnet;
 reale Daten ohne Warnprüfung bleiben neutral nicht beurteilbar.
 
 Genaues finales Bundle
-/Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app
+/Users/USER/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app
 Final normal über open -n geöffnet, ohne --snapshot/--ui-regression-json/
 --normal-state-json. argv und PID stehen in final-argv.txt.
 Es ersetzt nicht native/macos/build/Agent Authority.app.

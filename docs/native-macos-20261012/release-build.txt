@@ -7,4 +7,4 @@ Building for production...
 [5/7] Write Objects.LinkFileList
 [6/7] Linking AgentAuthorityMac
 Build complete! (34.06s)
-/Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/Agent Authority.app
+/Users/USER/agent-authority-macos-design-20261012/native/macos/build/Agent Authority.app

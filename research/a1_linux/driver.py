@@ -13,7 +13,7 @@ from pathlib import Path
 
 from score import evaluate
 
-VM_HOME = "/Users/landjunge/.local/share/agent-authority-a1-linux-vm"
+VM_HOME = str(Path.home() / ".local/share/agent-authority-a1-linux-vm")
 BASE = ["limactl", "shell", "--workdir=/tmp", "a1-research"]
 MODES = ["write", "idle", "sibling", "child", "forged", "pair"]
 

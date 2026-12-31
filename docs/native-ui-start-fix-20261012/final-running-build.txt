@@ -1,7 +1,7 @@
 accessibility_trusted true
 screen_capture_allowed true
-app 18255 /Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/Agent Authority.app false
-app 20196 /Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app true
+app 18255 /Users/USER/agent-authority-macos-design-20261012/native/macos/build/Agent Authority.app false
+app 20196 /Users/USER/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app true
 ["kCGWindowSharingState": 1, "kCGWindowStoreType": 1, "kCGWindowIsOnscreen": 1, "kCGWindowAlpha": 1, "kCGWindowName": Item-0, "kCGWindowOwnerName": TextInputMenuAgent, "kCGWindowLayer": 25, "kCGWindowMemoryUsage": 2288, "kCGWindowOwnerPID": 591, "kCGWindowNumber": 66, "kCGWindowBounds": {
     Height = 24;
     Width = 35;

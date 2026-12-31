@@ -1,6 +1,6 @@
 import subprocess,time,json,re,os
 from pathlib import Path
-root=Path('/Users/landjunge/agent-authority-macos-design-20261012');out=root/'docs/native-ui-start-fix-20261012'
+root=Path('/Users/USER/agent-authority-macos-design-20261012');out=root/'docs/native-ui-start-fix-20261012'
 pid=json.loads((out/'live-pid.json').read_text())['pid']
 checks={}
 def press(title):

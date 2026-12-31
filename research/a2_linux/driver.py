@@ -12,7 +12,7 @@ from pathlib import Path
 from host_crypto import evaluate, verify
 
 BASE = ["limactl", "shell", "--workdir=/tmp", "a1-research"]
-VM_HOME = "/Users/landjunge/.local/share/agent-authority-a1-linux-vm"
+VM_HOME = str(Path.home() / ".local/share/agent-authority-a1-linux-vm")
 CASES = ["alpha", "beta", "false-claim", "child", "exec", "reuse", "takeover", "replay"]
 
 
