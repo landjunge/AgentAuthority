@@ -1,11 +1,11 @@
 {
   "arguments": [
-    "/Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app/Contents/MacOS/AgentAuthorityMac",
+    "/Users/USER/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app/Contents/MacOS/AgentAuthorityMac",
     "--normal-state-json",
-    "/Users/landjunge/agent-authority-macos-design-20261012/docs/native-ui-start-fix-20261012/live-current.json"
+    "/Users/USER/agent-authority-macos-design-20261012/docs/native-ui-start-fix-20261012/live-current.json"
   ],
   "back_enabled": true,
-  "bundle": "/Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app",
+  "bundle": "/Users/USER/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app",
   "canvas_attached": true,
   "canvas_bounds": "{{0, 0}, {1028, 263.26872246696036}}",
   "canvas_frame": "{{16, 282}, {1028, 263.26872246696036}}",

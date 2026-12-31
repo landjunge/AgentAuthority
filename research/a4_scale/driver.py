@@ -18,7 +18,10 @@ from host_crypto import create_ca, sign
 from protocol import canonical
 
 BASE = ["limactl", "shell", "--workdir=/tmp", "a1-research"]
-ENV = dict(os.environ, LIMA_HOME="/Users/landjunge/.local/share/agent-authority-a1-linux-vm")
+ENV = dict(
+    os.environ,
+    LIMA_HOME=str(Path.home() / ".local/share/agent-authority-a1-linux-vm"),
+)
 COPY = "import pathlib,sys;p=pathlib.Path(sys.argv[1]);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(sys.stdin.buffer.read())"
 
 

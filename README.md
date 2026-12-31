@@ -59,9 +59,9 @@ _macOS 0.1.0 · synthetic example data (50 agents); current installed UI._
 
 ### How to get started
 
-**Agent Authority does not yet have a ready-to-use installer.** The download above contains source code. You can use KiraBridge or ThreadDesk without installing anything here.
+**Agent Authority is experimental.** Preview installers for Intel and Apple Silicon Macs are linked above. They are not approved for production use, and installation and app launch have not yet been verified on the target systems. You can use KiraBridge or ThreadDesk without installing anything here.
 
-To set up your own review, follow the [installation instructions](#installation).
+To run your own review from source, follow the [installation instructions](#installation).
 
 <p align="center"><strong>Understand what your AI agents report.</strong></p>
 
@@ -121,6 +121,8 @@ For an existing audit event, the exporter can pass an explicit `work_id` in the 
 
 The source preview is **0.3.0a2**. Mac downloads above are versioned separately.
 
+For Debian, there is a [preview of the browser view as a Python zipapp](https://github.com/landjunge/AgentAuthority/releases/tag/linux-aa-browser-v0.3.0a2-234b7d46d206). It is not a Debian package and is not approved for production use. It carries the older notice that permits viewing and referencing only, not the current license.
+
 </details>
 
 ## Installation
@@ -141,4 +143,6 @@ python3.12 -m venv .venv
 
 This public repository uses the **Netzwerkpunkt Personal Use License 1.0**. See [LICENSE](LICENSE) for the license text.
 
-Historical revisions published before the license-change commit remain available under the MIT License that applied to them.
+Private, non-business use is free, including installation, private modifications and private self-hosting. Internal business or professional use, resale and paid services require prior written permission or a separate license from the rightsholder. No general redistribution permission is granted.
+
+The German text governs. This is not a standard open-source license and has not undergone legal review. Rights already granted remain intact: early revisions were published under the MIT License, later ones under a source-available notice with all rights reserved. Existing downloads may retain their original terms.

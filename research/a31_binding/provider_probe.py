@@ -18,7 +18,7 @@ def run(directory, expected):
     directory.mkdir(mode=0o700, parents=True)
     proc = subprocess.Popen(
         [
-            "/Users/landjunge/.local/bin/codex",
+            str(Path.home() / ".local/bin/codex"),
             "--disable",
             "shell_tool",
             "--disable",

@@ -1,7 +1,7 @@
 Agent Authority – zwei native UI-Ergänzungen, 12.10.2026
 
 Basis und Grenzen
-Native Worktree: /Users/landjunge/agent-authority-macos-design-20261012
+Native Worktree: /Users/USER/agent-authority-macos-design-20261012
 Repository: landjunge/agent-authority-lab
 Referenz und Remote feat/native-macos-20261012 geprüft:
 4f2ed976421f553237a617e1ad36a5456014fddc

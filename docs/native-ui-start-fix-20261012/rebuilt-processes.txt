@@ -1,7 +1,7 @@
 accessibility_trusted true
 screen_capture_allowed true
-app 18148 /Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app true
-app 18255 /Users/landjunge/agent-authority-macos-design-20261012/native/macos/build/Agent Authority.app false
+app 18148 /Users/USER/agent-authority-macos-design-20261012/native/macos/build/navigation-warnings-review/Agent Authority.app true
+app 18255 /Users/USER/agent-authority-macos-design-20261012/native/macos/build/Agent Authority.app false
 ["kCGWindowSharingState": 1, "kCGWindowName": Item-0, "kCGWindowLayer": 25, "kCGWindowIsOnscreen": 1, "kCGWindowBounds": {
     Height = 24;
     Width = 35;
