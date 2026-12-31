@@ -59,9 +59,9 @@ _macOS 0.1.0 · synthetische Beispieldaten (50 Agenten); aktueller installierter
 
 ### So startest du
 
-**Für Agent Authority gibt es noch kein fertiges Installationspaket.** Der Download oben enthält den Quellcode. Für KiraBridge oder ThreadDesk musst du hier nichts installieren.
+**Agent Authority ist experimentell.** Oben findest du Vorabversionen zum Installieren für Intel-Macs und Apple Silicon. Sie sind nicht für den Produktivbetrieb freigegeben. Installation und Programmstart sind auf den Zielsystemen noch nicht geprüft. Für KiraBridge oder ThreadDesk musst du hier nichts installieren.
 
-Wenn du selbst eine Auswertung einrichten möchtest, findest du die einzelnen Schritte unter [Installation](#installation).
+Wenn du eine Auswertung aus dem Quellcode einrichten möchtest, findest du die Schritte unter [Installation](#installation).
 
 <p align="center"><strong>Nachvollziehen, was KI-Agenten melden.</strong></p>
 
@@ -121,6 +121,8 @@ Für ein vorhandenes Audit-Ereignis kann der Exporter die `work_id` ausdrücklic
 
 Die Quellcode-Vorschau ist **0.3.0a2**. Die macOS-Downloads oben sind separat versioniert.
 
+Für Debian gibt es eine [Vorabversion der Browseransicht als Python-Zipapp](https://github.com/landjunge/AgentAuthority/releases/tag/linux-aa-browser-v0.3.0a2-234b7d46d206). Sie ist kein Debian-Paket und nicht für den Produktivbetrieb freigegeben. Für sie gilt noch der ältere Hinweis, der nur Einsicht und Referenzierung erlaubt, nicht die aktuelle Lizenz.
+
 </details>
 
 ## Installation
@@ -141,4 +143,6 @@ python3.12 -m venv .venv
 
 Dieses öffentliche Repository verwendet die **Netzwerkpunkt Personal Use License 1.0**. Der Lizenztext steht in [LICENSE](LICENSE).
 
-Frühere Revisionen, die vor dem Lizenzwechsel veröffentlicht wurden, bleiben unter der MIT-Lizenz verfügbar, die für sie galt.
+Private, nicht geschäftliche Nutzung ist kostenlos erlaubt, einschließlich Installation, eigener privater Anpassungen und privatem Self-Hosting. Interner Firmeneinsatz, berufliche Nutzung, Weiterverkauf und kostenpflichtige Dienste benötigen eine vorherige schriftliche Erlaubnis beziehungsweise gesonderte Lizenz des Rechteinhabers. Es gibt keine allgemeine Weiterverteilungserlaubnis.
+
+Maßgeblich ist der deutsche Text. Dies ist keine Open-Source-Standardlizenz; eine anwaltliche Prüfung wurde nicht durchgeführt. Bereits eingeräumte Rechte bleiben bestehen: Frühe Fassungen erschienen unter der MIT-Lizenz, spätere unter einem Source-available-Hinweis mit vorbehaltenen Rechten. Vorhandene Downloads können noch unter ihren damaligen Bedingungen stehen.
